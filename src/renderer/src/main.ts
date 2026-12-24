@@ -1,4 +1,8 @@
 import type { PetApi } from '../../preload';
+import type { PetId, PetState } from '../../shared/pets';
+import cursling from './pets/cursling.svg?raw';
+import mossnap from './pets/mossnap.svg?raw';
+import wattle from './pets/wattle.svg?raw';
 
 declare global {
   interface Window {
@@ -6,20 +10,28 @@ declare global {
   }
 }
 
+const ART: Record<PetId, string> = { wattle, mossnap, cursling };
+
 /** Movement, in pixels, before a press counts as a drag instead of a click. */
 const DRAG_THRESHOLD = 4;
-const HOP_MS = 500;
 
-const element = document.querySelector<SVGSVGElement>('#pet');
+const element = document.querySelector<HTMLElement>('#pet');
 if (!element) throw new Error('The pet is missing from index.html');
 const pet = element;
 
 let press: { x: number; y: number; dragging: boolean } | null = null;
 
-function hop(): void {
-  pet.classList.add('hopping');
-  setTimeout(() => pet.classList.remove('hopping'), HOP_MS);
+function show(state: PetState): void {
+  if (pet.dataset.pet !== state.pet) {
+    pet.dataset.pet = state.pet;
+    pet.ariaLabel = `${state.pet}, your desktop pet`;
+    pet.innerHTML = ART[state.pet];
+  }
+  pet.dataset.action = state.action;
+  pet.dataset.facing = state.facing === 1 ? 'right' : 'left';
 }
+
+window.pet.onState(show);
 
 function release(): void {
   if (press?.dragging) window.pet.dragEnd();
@@ -44,7 +56,7 @@ pet.addEventListener('pointermove', (event) => {
 });
 
 pet.addEventListener('pointerup', () => {
-  if (press && !press.dragging) hop();
+  if (press && !press.dragging) window.pet.poke();
   release();
 });
 pet.addEventListener('pointercancel', release);

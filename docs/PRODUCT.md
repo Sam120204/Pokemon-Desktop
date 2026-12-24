@@ -14,7 +14,7 @@ Open question. The goal so far: a pet that shows up on screen and keeps them com
 
 ## What we won't build
 
-- Copies of existing characters. The pet is original.
+- Copies of existing characters. Every pet is original.
 
 ## How we know it's working
 

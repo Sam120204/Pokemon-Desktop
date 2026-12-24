@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clampToArea, homePosition } from '../src/main/position';
+import { clampToArea, homePosition, walkStep } from '../src/main/position';
 
 const area = { x: 0, y: 25, width: 1000, height: 700 };
 
@@ -36,5 +36,28 @@ describe('clampToArea', () => {
   test('pins to the corner when the screen is smaller than the pet', () => {
     const tiny = { x: 10, y: 10, width: 100, height: 100 };
     expect(clampToArea({ x: 50, y: 50 }, tiny, 160)).toEqual({ x: 10, y: 10 });
+  });
+});
+
+describe('walkStep', () => {
+  test('moves in the direction the pet faces', () => {
+    expect(walkStep({ x: 300, y: 200 }, 1, 3, area, 160)).toEqual({
+      x: 303,
+      y: 200,
+      facing: 1,
+    });
+  });
+
+  test('turns around at both edges', () => {
+    expect(walkStep({ x: 839, y: 200 }, 1, 3, area, 160)).toEqual({
+      x: 840,
+      y: 200,
+      facing: -1,
+    });
+    expect(walkStep({ x: 1, y: 200 }, -1, 3, area, 160)).toEqual({
+      x: 0,
+      y: 200,
+      facing: 1,
+    });
   });
 });

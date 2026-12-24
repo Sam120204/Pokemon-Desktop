@@ -1,0 +1,51 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Mossnap: an original character, a boulder-sized napper with a garden on its head. -->
+  <defs>
+    <linearGradient id="mossnap-fur" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#e39468" />
+      <stop offset="1" stop-color="#b35c3c" />
+    </linearGradient>
+    <linearGradient id="mossnap-moss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9cf57" />
+      <stop offset="1" stop-color="#5f9440" />
+    </linearGradient>
+  </defs>
+  <g class="body">
+    <g class="leg-back" style="transform-origin: 62px 160px"><ellipse cx="60" cy="172" rx="22" ry="10" fill="#8f452d" stroke="#4a3326" stroke-width="4" /></g>
+    <g class="leg-front" style="transform-origin: 136px 160px"><ellipse cx="138" cy="172" rx="22" ry="10" fill="#a6533a" stroke="#4a3326" stroke-width="4" /></g>
+    <path d="M100 52 C142 52 158 78 170 112 C182 146 172 174 100 174 C28 174 18 146 30 112 C42 78 58 52 100 52Z" fill="url(#mossnap-fur)" stroke="#4a3326" stroke-width="4" />
+    <g fill="none" stroke="#9a4c31" stroke-width="4" stroke-linecap="round"><path d="M72 154 q6 6 12 0 M96 160 q6 6 12 0 M120 154 q6 6 12 0" /></g>
+    <g class="head" style="transform-origin: 100px 130px">
+      <ellipse cx="54" cy="66" rx="12" ry="11" fill="#b35c3c" stroke="#4a3326" stroke-width="4" />
+      <ellipse cx="146" cy="66" rx="12" ry="11" fill="#b35c3c" stroke="#4a3326" stroke-width="4" />
+      <path d="M50 74 C48 48 74 34 102 35 C132 36 153 50 150 74 C143 84 137 70 129 78 C122 86 115 70 106 78 C98 86 91 70 82 78 C74 85 68 70 62 78 C57 83 52 80 50 74Z" fill="url(#mossnap-moss)" stroke="#4a3326" stroke-width="4" stroke-linejoin="round" />
+      <path d="M68 56 q3 -7 9 -8 M118 50 q8 1 11 7" fill="none" stroke="#d3ea8c" stroke-width="4" stroke-linecap="round" />
+      <g class="feeler" style="transform-origin: 98px 42px">
+        <path d="M92 42 Q95 33 92 26 H104 Q102 34 105 42Z" fill="#fff3dd" stroke="#4a3326" stroke-width="3.500" />
+        <path d="M80 27 Q82 10 98 10 Q115 10 117 27 Q98 33 80 27Z" fill="#8c6bd1" stroke="#4a3326" stroke-width="3.500" />
+        <circle cx="92" cy="19" r="3" fill="#fff3dd" /><circle cx="105" cy="21" r="2.500" fill="#fff3dd" />
+      </g>
+      <rect x="66" y="98" width="68" height="42" rx="20" fill="#8f452d" stroke="#4a3326" stroke-width="4" />
+      <path d="M82 107 q4 -4 8 0 M110 107 q4 -4 8 0" fill="none" stroke="#3a1d12" stroke-width="5" stroke-linecap="round" />
+      <path class="mouth" d="M90 124 Q100 131 110 124" fill="none" stroke="#3a1d12" stroke-width="4" stroke-linecap="round" />
+      <g class="eyes-open" style="transform-origin: 100px 93px">
+        <path d="M57 90 H75 Q75 101 66 101 Q57 101 57 90Z M125 90 H143 Q143 101 134 101 Q125 101 125 90Z" fill="#3a251a" />
+        <path d="M54 90 H78 M122 90 H146" stroke="#4a3326" stroke-width="4" stroke-linecap="round" />
+        <circle cx="70" cy="94" r="2" fill="#fff" /><circle cx="138" cy="94" r="2" fill="#fff" />
+      </g>
+      <path class="eyes-shut" d="M56 93 Q66 100 76 93 M124 93 Q134 100 144 93" fill="none" stroke="#3a251a" stroke-width="4" stroke-linecap="round" />
+    </g>
+    <g class="trick-prop">
+      <g class="snack" stroke="#4a3326" stroke-width="3.500" stroke-linejoin="round">
+        <path d="M70 134 H130 Q126 164 100 164 Q74 164 70 134Z" fill="#6fae4a" />
+        <path d="M77 134 H123 Q119 156 100 156 Q81 156 77 134Z" fill="#f0564a" stroke="none" />
+        <path d="M90 142 v3 M100 147 v3 M110 142 v3" stroke-linecap="round" />
+      </g>
+    </g>
+    <g class="arm-back" style="transform-origin: 38px 126px"><path d="M38 126 Q46 144 62 146" fill="none" stroke="#4a3326" stroke-width="22" stroke-linecap="round" /><path d="M38 126 Q46 144 62 146" fill="none" stroke="#c06a47" stroke-width="14" stroke-linecap="round" /></g>
+    <g class="arm-front" style="transform-origin: 162px 126px"><path d="M162 126 Q154 144 138 146" fill="none" stroke="#4a3326" stroke-width="22" stroke-linecap="round" /><path d="M162 126 Q154 144 138 146" fill="none" stroke="#c06a47" stroke-width="14" stroke-linecap="round" /></g>
+  </g>
+  <g class="zzz" fill="none" stroke="#4a3326" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path class="pop" d="M154 46 h11 l-11 12 h11" /><path class="pop late" d="M168 22 h14 l-14 15 h14" />
+  </g>
+</svg>

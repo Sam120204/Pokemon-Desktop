@@ -1,0 +1,58 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Wattle: an original character, a newt that runs on electricity. -->
+  <defs>
+    <linearGradient id="wattle-skin" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#6fe3d6" />
+      <stop offset="1" stop-color="#1f9fa3" />
+    </linearGradient>
+    <radialGradient id="wattle-bulb" cx="0.4" cy="0.35">
+      <stop offset="0" stop-color="#fff6d8" />
+      <stop offset="1" stop-color="#ff9a3d" />
+    </radialGradient>
+  </defs>
+  <g class="body">
+    <g class="tail" style="transform-origin: 78px 152px">
+      <path d="M80 152 C52 164 34 150 42 128" fill="none" stroke="#4a3326" stroke-width="17" stroke-linecap="round" />
+      <path d="M80 152 C52 164 34 150 42 128" fill="none" stroke="#2bb0b0" stroke-width="10" stroke-linecap="round" />
+      <g transform="rotate(14 43 116)" stroke="#4a3326" stroke-width="3">
+        <rect x="33" y="92" width="5" height="14" rx="2" fill="#d9dee2" />
+        <rect x="47" y="92" width="5" height="14" rx="2" fill="#d9dee2" />
+        <path d="M29 105 H56 V114 Q56 127 42.500 127 Q29 127 29 114Z" fill="#ff8a4c" />
+      </g>
+    </g>
+    <g class="leg-back" style="transform-origin: 84px 160px"><ellipse cx="82" cy="173" rx="15" ry="9" fill="#1f9fa3" stroke="#4a3326" stroke-width="4" /></g>
+    <g class="leg-front" style="transform-origin: 118px 160px"><ellipse cx="120" cy="173" rx="15" ry="9" fill="#2bb0b0" stroke="#4a3326" stroke-width="4" /></g>
+    <path d="M101 112 C130 112 136 138 132 156 C129 172 116 174 101 174 C86 174 73 172 70 156 C66 138 72 112 101 112Z" fill="url(#wattle-skin)" stroke="#4a3326" stroke-width="4" />
+    <path d="M103 124 C119 124 122 142 120 155 C118 167 111 169 103 169 C95 169 88 167 86 155 C84 142 87 124 103 124Z" fill="#fff0c9" />
+    <path d="M88 142 H118 M87 154 H119" stroke="#ecc98d" stroke-width="3" stroke-linecap="round" />
+    <g class="arm-back" style="transform-origin: 75px 134px"><path d="M75 134 Q62 140 62 150" fill="none" stroke="#4a3326" stroke-width="15" stroke-linecap="round" /><path d="M75 134 Q62 140 62 150" fill="none" stroke="#2bb0b0" stroke-width="8" stroke-linecap="round" /></g>
+    <g class="arm-front" style="transform-origin: 127px 134px"><path d="M127 134 Q140 140 140 150" fill="none" stroke="#4a3326" stroke-width="15" stroke-linecap="round" /><path d="M127 134 Q140 140 140 150" fill="none" stroke="#3fc4c0" stroke-width="8" stroke-linecap="round" /></g>
+    <g class="head" style="transform-origin: 101px 118px">
+      <g class="feeler" style="transform-origin: 80px 62px">
+        <path d="M82 64 L74 58 L83 52 L73 46 L80 40" fill="none" stroke="#4a3326" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="glow" cx="78" cy="31" r="11" fill="url(#wattle-bulb)" stroke="#4a3326" stroke-width="3.500" />
+      </g>
+      <g class="feeler" style="transform-origin: 124px 62px">
+        <path d="M122 64 L131 58 L122 52 L132 46 L126 40" fill="none" stroke="#4a3326" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        <circle class="glow" cx="129" cy="31" r="11" fill="url(#wattle-bulb)" stroke="#4a3326" stroke-width="3.500" />
+      </g>
+      <path d="M102 58 C136 58 154 76 153 95 C152 116 130 125 102 125 C74 125 52 116 51 95 C50 76 68 58 102 58Z" fill="url(#wattle-skin)" stroke="#4a3326" stroke-width="4" />
+      <path d="M66 79 Q74 67 90 65" fill="none" stroke="#c9fff5" stroke-width="5" stroke-linecap="round" opacity="0.8" />
+      <g fill="#14777d"><circle cx="66" cy="104" r="2.500" /><circle cx="73" cy="109" r="2" /><circle cx="140" cy="104" r="2.500" /><circle cx="133" cy="109" r="2" /></g>
+      <g class="eyes-open" style="transform-origin: 104px 90px">
+        <ellipse cx="82" cy="90" rx="9" ry="11" fill="#3a251a" /><ellipse cx="126" cy="90" rx="9" ry="11" fill="#3a251a" />
+        <circle cx="85" cy="86" r="3.500" fill="#fff" /><circle cx="129" cy="86" r="3.500" fill="#fff" />
+      </g>
+      <path class="eyes-shut" d="M73 91 Q82 98 91 91 M117 91 Q126 98 135 91" fill="none" stroke="#3a251a" stroke-width="4" stroke-linecap="round" />
+      <path class="mouth" d="M91 104 Q104 120 117 104Z" fill="#b8433b" stroke="#4a3326" stroke-width="3" stroke-linejoin="round" />
+    </g>
+  </g>
+  <g class="trick-prop" fill="#ffd34d" stroke="#4a3326" stroke-width="2.500" stroke-linejoin="round">
+    <path class="pop" d="M42 42 l5 10 10 5 -10 5 -5 10 -5 -10 -10 -5 10 -5Z" />
+    <path class="pop late" d="M166 46 l5 10 10 5 -10 5 -5 10 -5 -10 -10 -5 10 -5Z" />
+    <path class="pop later" d="M104 14 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3Z" />
+  </g>
+  <g class="zzz" fill="none" stroke="#4a3326" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path class="pop" d="M154 62 h10 l-10 11 h10" /><path class="pop late" d="M166 40 h13 l-13 14 h13" />
+  </g>
+</svg>

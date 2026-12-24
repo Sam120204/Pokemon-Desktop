@@ -1,0 +1,42 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Cursling: an original character, a bean with curly-brace horns. -->
+  <defs>
+    <linearGradient id="cursling-skin" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#8f66bd" />
+      <stop offset="1" stop-color="#57367a" />
+    </linearGradient>
+  </defs>
+  <g class="body">
+    <g class="tail" style="transform-origin: 66px 152px">
+      <path d="M66 152 Q36 156 38 126" fill="none" stroke="#4a3326" stroke-width="15" stroke-linecap="round" />
+      <path d="M66 152 Q36 156 38 126" fill="none" stroke="#6f4a99" stroke-width="8" stroke-linecap="round" />
+      <rect class="glow" x="29" y="94" width="18" height="30" rx="4" fill="#7df0c4" stroke="#4a3326" stroke-width="3.500" />
+    </g>
+    <g class="leg-back" style="transform-origin: 82px 160px"><ellipse cx="80" cy="172" rx="17" ry="9" fill="#57367a" stroke="#4a3326" stroke-width="4" /></g>
+    <g class="leg-front" style="transform-origin: 122px 160px"><ellipse cx="124" cy="172" rx="17" ry="9" fill="#6f4a99" stroke="#4a3326" stroke-width="4" /></g>
+    <g class="head" style="transform-origin: 102px 170px">
+      <g fill="none" stroke-linecap="round">
+        <path d="M74 66 Q60 64 63 50 Q65 41 54 40 Q65 38 64 26 M130 66 Q144 64 141 50 Q139 41 150 40 Q139 38 140 26" stroke="#4a3326" stroke-width="14" />
+        <path d="M74 66 Q60 64 63 50 Q65 41 54 40 Q65 38 64 26 M130 66 Q144 64 141 50 Q139 41 150 40 Q139 38 140 26" stroke="#ff7f6b" stroke-width="7" />
+      </g>
+      <path d="M102 50 C138 50 153 84 153 118 C153 156 132 173 102 173 C72 173 51 156 51 118 C51 84 66 50 102 50Z" fill="url(#cursling-skin)" stroke="#4a3326" stroke-width="4" />
+      <path d="M68 88 Q74 68 90 62" fill="none" stroke="#c9a9ea" stroke-width="5" stroke-linecap="round" opacity="0.8" />
+      <path d="M102 122 C122 122 130 136 128 150 C126 165 115 169 102 169 C89 169 78 165 76 150 C74 136 82 122 102 122Z" fill="#f7e6d0" />
+      <g class="eyes-open" style="transform-origin: 102px 96px">
+        <ellipse cx="82" cy="96" rx="8" ry="10" fill="#2a1638" /><ellipse cx="122" cy="96" rx="8" ry="10" fill="#2a1638" />
+        <circle cx="85" cy="92" r="3" fill="#fff" /><circle cx="125" cy="92" r="3" fill="#fff" />
+      </g>
+      <path class="eyes-shut" d="M73 97 Q82 104 91 97 M113 97 Q122 104 131 97" fill="none" stroke="#2a1638" stroke-width="4" stroke-linecap="round" />
+      <path class="mouth" d="M94 109 Q102 117 110 109" fill="none" stroke="#f7e6d0" stroke-width="4" stroke-linecap="round" />
+    </g>
+    <g class="arm-back" style="transform-origin: 58px 130px"><path d="M58 130 Q62 142 74 144" fill="none" stroke="#4a3326" stroke-width="15" stroke-linecap="round" /><path d="M58 130 Q62 142 74 144" fill="none" stroke="#6f4a99" stroke-width="8" stroke-linecap="round" /></g>
+    <g class="arm-front" style="transform-origin: 146px 130px"><path d="M146 130 Q142 142 130 144" fill="none" stroke="#4a3326" stroke-width="15" stroke-linecap="round" /><path d="M146 130 Q142 142 130 144" fill="none" stroke="#7d56a8" stroke-width="8" stroke-linecap="round" /></g>
+    <g class="trick-prop" stroke="#4a3326" stroke-width="3.500" stroke-linejoin="round">
+      <rect x="68" y="136" width="68" height="38" rx="5" fill="#dfe5ea" />
+      <path d="M92 148 l-7 7 7 7 M112 148 l7 7 -7 7" fill="none" stroke="#ff7f6b" stroke-width="4" stroke-linecap="round" />
+    </g>
+  </g>
+  <g class="zzz" fill="none" stroke="#4a3326" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path class="pop" d="M156 66 h10 l-10 11 h10" /><path class="pop late" d="M168 44 h13 l-13 14 h13" />
+  </g>
+</svg>
