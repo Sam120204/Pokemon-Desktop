@@ -14,7 +14,7 @@ export async function GET() {
   } catch (err) {
     return NextResponse.json(
       {
-        error: 'Catalog manifest not found. Run `pnpm compile:flagship` to generate it.',
+        error: 'Catalog manifest not found. Run `pnpm compile:board` to generate it.',
         detail: err instanceof Error ? err.message : String(err),
       },
       { status: 503 },

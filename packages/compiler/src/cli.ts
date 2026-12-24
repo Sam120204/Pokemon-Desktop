@@ -11,6 +11,7 @@ import {
 import { compileSpecies } from './composer.js';
 import { compileGen5Species } from './gen5Composer.js';
 import { parseCreditNames } from './parser/animdata.js';
+import { loadBoardSprite } from './sources/board.js';
 import { Gen5SpriteClient } from './sources/gen5.js';
 import { SpriteCollabClient } from './sources/spritecollab.js';
 
@@ -61,6 +62,7 @@ async function main() {
 
   const rosterPath = path.join(repoRoot, 'catalog/roster.json');
   const overridesDir = path.join(repoRoot, 'catalog/overrides');
+  const boardSpritesDir = path.join(repoRoot, 'catalog/sprites');
   const outputPetsDir = outDir
     ? path.resolve(repoRoot, outDir)
     : path.join(repoRoot, 'apps/web/public/pets');
@@ -102,7 +104,10 @@ async function main() {
       });
     } else {
       res = await compileGen5Species({
-        client: gen5Client,
+        asset:
+          entry.source === 'board'
+            ? await loadBoardSprite(boardSpritesDir, entry.id)
+            : await gen5Client.fetchSpecies(entry.showdownId ?? entry.id, entry.generation),
         entry,
         outputPetsDir,
         qaOutputDir,

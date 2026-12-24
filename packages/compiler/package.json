@@ -16,6 +16,6 @@
     "@pokemon-desktop/core": "workspace:*",
     "fast-xml-parser": "^4.5.1",
     "fflate": "^0.8.2",
-    "sharp": "^0.33.5"
+    "sharp": "^0.35.6"
   }
 }

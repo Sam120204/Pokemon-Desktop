@@ -1,12 +1,18 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Figtree, Geist_Mono, Pixelify_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import './globals.css';
 
-const geist = Geist({
+const figtree = Figtree({
   subsets: ['latin'],
-  variable: '--font-geist',
+  variable: '--font-figtree',
+  display: 'swap',
+});
+
+const pixelify = Pixelify_Sans({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-pixelify',
   display: 'swap',
 });
 
@@ -17,9 +23,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'poképet · animated Pokémon pets for Codex',
+  title: 'poképet · Pokémon pets for Codex',
   description:
-    'Browse, preview, and install authentic pixel-art Pokémon pets for OpenAI Codex (Snorlax, Gengar, Pikachu, Psyduck, Ditto, Mega Charizard, Greninja, Lucario) with Codex v1 & v2 support.',
+    'Browse, preview, and install still, pixel-art Pokémon pets for Codex, with v1 and v2 support.',
 };
 
 export default function RootLayout({
@@ -28,12 +34,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${pixelify.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         <header className="site-header">
           <div className="container site-header-inner">
             <Link href="/" className="brand" id="nav-brand">
-              <span className="brand-icon">&gt;_</span>
               <span>poképet</span>
             </Link>
             <nav className="site-nav" aria-label="Main navigation">
@@ -58,8 +63,7 @@ export default function RootLayout({
 
         <footer className="site-footer">
           <div className="container">
-            Non-commercial fan project · Pokémon © Nintendo / Game Freak / Creatures Inc. · Gen 5
-            sprites via Pokémon Showdown / Smogon · Codex v1 &amp; v2 compatible
+            Non-commercial fan project · Pokémon © Nintendo / Game Freak / Creatures Inc. · Sprite credits are on each pet page
           </div>
         </footer>
       </body>

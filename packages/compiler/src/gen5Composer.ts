@@ -17,15 +17,13 @@ import {
   type RosterEntry,
   type SpriteContractVersion,
 } from '@pokemon-desktop/core';
-import type { Gen5SpriteClient } from './sources/gen5.js';
+import type { Gen5SpriteAsset } from './sources/gen5.js';
 
 interface TrimmedFrame {
   width: number;
   height: number;
   /** Tightly packed RGBA of opaque bbox */
   data: Uint8Array;
-  /** Original canvas ground bottom Y (used to keep vertical breathing/jumping fidelity) */
-  bottomOffset: number;
 }
 
 const TARGET_X = Math.floor(CELL_WIDTH / 2); // 96
@@ -38,9 +36,7 @@ function sha256Hex(buf: Uint8Array): string {
 async function decodeAllFrames(buf: Buffer): Promise<TrimmedFrame[]> {
   const meta = await sharp(buf, { animated: true }).metadata();
   const pages = Math.max(1, meta.pages ?? 1);
-  const canvasH = meta.pageHeight ?? meta.height ?? 96;
 
-  // Compute global resting bottomY across frames so natural vertical hops in the GIF are preserved
   const rawFrames: Array<{
     width: number;
     height: number;
@@ -50,8 +46,6 @@ async function decodeAllFrames(buf: Buffer): Promise<TrimmedFrame[]> {
     minY: number;
     maxY: number;
   }> = [];
-
-  let lowestY = 0;
 
   for (let p = 0; p < pages; p++) {
     const { data, info } = await sharp(buf, { page: p })
@@ -76,7 +70,6 @@ async function decodeAllFrames(buf: Buffer): Promise<TrimmedFrame[]> {
     }
 
     if (maxX >= minX && maxY >= minY) {
-      lowestY = Math.max(lowestY, maxY);
       rawFrames.push({
         width: info.width,
         height: info.height,
@@ -101,8 +94,7 @@ async function decodeAllFrames(buf: Buffer): Promise<TrimmedFrame[]> {
       const src = ((rf.minY + y) * rf.width + rf.minX) * 4;
       cropped.set(rf.data.subarray(src, src + w * 4), y * w * 4);
     }
-    const bottomOffset = Math.max(0, Math.min(canvasH, lowestY - rf.maxY));
-    return { width: w, height: h, data: cropped, bottomOffset };
+    return { width: w, height: h, data: cropped };
   });
 }
 
@@ -258,15 +250,13 @@ function blitTrimmedNearest(
   col: number,
   frame: TrimmedFrame,
   scale: number,
-  dxPx = 0,
-  dyPx = 0,
 ): void {
   const sw = frame.width * scale;
   const sh = frame.height * scale;
 
-  let originX = Math.round(TARGET_X - sw / 2) + dxPx;
-  // Preserve small natural vertical animation bounce, anchored strictly on the ground baseline
-  let originY = BASE_GROUND_Y - sh - Math.min(frame.bottomOffset, 4) * scale + dyPx;
+  let originX = Math.round(TARGET_X - sw / 2);
+  // Feet always rest on the ground baseline, whatever the frame's height
+  let originY = BASE_GROUND_Y - sh;
 
   // Soft clamp inside 192x208 cell so zero pixels ever get clipped off an edge
   if (originX < 0) originX = 0;
@@ -361,7 +351,8 @@ async function renderQaContactSheet(
 }
 
 export interface CompileGen5Options {
-  client: Gen5SpriteClient;
+  /** Decoded-on-demand source art: an animated GIF or a single still PNG */
+  asset: Gen5SpriteAsset;
   entry: RosterEntry;
   outputPetsDir: string;
   qaOutputDir: string;
@@ -374,11 +365,9 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
   v1Bytes: number;
   v2Bytes: number;
 }> {
-  const { client, entry, outputPetsDir, qaOutputDir } = opts;
+  const { asset, entry, outputPetsDir, qaOutputDir } = opts;
   const publicBase = opts.publicBaseUrlPath ?? '/pets';
-  const showdownId = entry.showdownId ?? entry.id;
 
-  const asset = await client.fetchSpecies(showdownId, entry.generation);
   const rawFront = await decodeAllFrames(asset.frontBuffer);
   const rawBack = asset.backBuffer ? await decodeAllFrames(asset.backBuffer) : null;
 
@@ -402,11 +391,7 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
 
   const petDir = path.join(outputPetsDir, entry.id);
 
-  // Subtle step amplitude tuned to leave room inside 192x208
   const maxRenderedH = Math.max(...frontLeftFrames.map((f) => f.height * scale));
-  const maxHeadroom = Math.max(0, CELL_HEIGHT - maxRenderedH);
-  const hopUnit = Math.min(scale * 2, Math.max(2, Math.floor(maxHeadroom / 2)));
-  const jumpPeak = Math.min(scale * 5, Math.max(4, maxHeadroom));
   // Anchor corner status glyphs cleanly near the top-right of each species' actual head
   const glyphBaseY = Math.max(8, Math.min(BASE_GROUND_Y - maxRenderedH - 12, 82));
 
@@ -414,123 +399,54 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
     const height = version === 2 ? V2_ATLAS_HEIGHT : V1_ATLAS_HEIGHT;
     const atlas = new Uint8Array(ATLAS_WIDTH * height * 4);
 
-    // Row 0: idle (6f) — authentic native Gen 5 loop
-    const idleFrames = sampleFrom(frontLeftFrames, 6);
-    idleFrames.forEach((f, col) => {
-      const breathDy = col === 2 || col === 3 ? -Math.min(2, maxHeadroom) : 0;
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 0, col, f, scale, 0, breathDy);
-    });
+    // Sprites are planted: no row adds positional offsets. Codex loops every row, so even a
+    // 2px "breathing" offset reads as constant bobbing. State is shown by the corner glyph.
+    const rest = frontLeftFrames[0];
+    const plant = (row: number, frames: TrimmedFrame[]) =>
+      frames.forEach((f, col) => blitTrimmedNearest(atlas, ATLAS_WIDTH, row, col, f, scale));
 
-    // Row 1: running-right (8f) — right-facing stride with pixel-snapped bounce
-    const runRight = sampleFrom(frontRightFrames, 8);
-    const runDy = [0, -hopUnit, -Math.min(hopUnit * 2, maxHeadroom), -hopUnit, 0, -hopUnit, -Math.min(hopUnit * 2, maxHeadroom), -hopUnit];
-    const runDx = [-scale, 0, scale, 0, -scale, 0, scale, 0];
-    runRight.forEach((f, col) => {
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 1, col, f, scale, runDx[col], runDy[col]);
-    });
+    // Row 0: idle (6f) — completely still
+    plant(0, Array(6).fill(rest));
 
-    // Row 2: running-left (8f) — left-facing stride with pixel-snapped bounce
-    const runLeft = sampleFrom(frontLeftFrames, 8);
-    runLeft.forEach((f, col) => {
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 2, col, f, scale, -runDx[col], runDy[col]);
-    });
+    // Rows 1–2: walk right / left (8f) — Codex moves the pet horizontally itself
+    plant(1, sampleFrom(frontRightFrames, 8));
+    plant(2, sampleFrom(frontLeftFrames, 8));
 
-    // Row 3: waving (4f) — cheerful greeting bounce with energetic frames
-    const wavePool = frontLeftFrames.length >= 6
-      ? frontLeftFrames.slice(Math.floor(frontLeftFrames.length * 0.15))
-      : frontLeftFrames;
-    const waveFrames = sampleFrom(wavePool, 4);
-    const waveDy = [0, -hopUnit, -Math.min(hopUnit * 2, maxHeadroom), 0];
-    waveFrames.forEach((f, col) => {
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 3, col, f, scale, 0, waveDy[col]);
-      if (col === 1 || col === 2) {
-        drawPixelGlyph(atlas, ATLAS_WIDTH, 3, col, 'spark', 156, Math.max(6, glyphBaseY + (col === 2 ? -4 : 0)), 3, [255, 224, 92]);
-      }
-    });
+    // Row 3: waving (4f) + spark
+    plant(3, sampleFrom(frontLeftFrames, 4));
+    for (const col of [1, 2]) {
+      drawPixelGlyph(atlas, ATLAS_WIDTH, 3, col, 'spark', 164, glyphBaseY, 3, [255, 224, 92]);
+    }
 
-    // Row 4: jumping (5f) — crouch, launch, peak, descend, land
-    const jumpFrames = sampleFrom(frontLeftFrames, 5);
-    const jumpDy = [2, -Math.round(jumpPeak * 0.55), -jumpPeak, -Math.round(jumpPeak * 0.45), 0];
-    jumpFrames.forEach((f, col) => {
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 4, col, f, scale, 0, jumpDy[col]);
-    });
+    // Row 4: jumping (5f) — held in place
+    plant(4, sampleFrom(frontLeftFrames, 5));
 
-    // Row 5: failed (8f) — horizontal recoil shake + deflated tint + sweatdrop cue
-    const failBase = sampleFrom(frontLeftFrames, 8);
-    const failDx = [0, -scale * 2, scale * 2, -scale, scale, 0, 0, 0];
-    failBase.forEach((f, col) => {
-      const sprite = col >= 3 ? dimFrameForFailed(f, 0.74) : f;
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 5, col, sprite, scale, failDx[col], col >= 4 ? 2 : 0);
+    // Row 5: failed (8f) — deflated tint + sweatdrop
+    plant(5, sampleFrom(frontLeftFrames, 8).map((f, col) => (col >= 2 ? dimFrameForFailed(f, 0.74) : f)));
+    for (let col = 2; col < 8; col++) {
+      drawPixelGlyph(atlas, ATLAS_WIDTH, 5, col, 'sweat', 162, glyphBaseY, 4, [94, 198, 255]);
+    }
+
+    // Row 6: waiting (6f) — still, with Zzz
+    plant(6, Array(6).fill(rest));
+    for (let col = 0; col < 6; col++) {
+      drawPixelGlyph(atlas, ATLAS_WIDTH, 6, col, 'zSmall', 150, glyphBaseY + 18, 3, [156, 224, 255]);
       if (col >= 2) {
-        drawPixelGlyph(
-          atlas,
-          ATLAS_WIDTH,
-          5,
-          col,
-          'sweat',
-          156,
-          Math.max(8, glyphBaseY + 2 + ((col - 2) % 3) * 4),
-          4,
-          [94, 198, 255],
-        );
+        drawPixelGlyph(atlas, ATLAS_WIDTH, 6, col, 'zBig', 166, glyphBaseY, 3, [216, 243, 255]);
       }
-    });
+    }
 
-    // Row 6: waiting (6f) — calm slow breathing + rising pixel-art Zzz bubbles
-    const restFrames = [
-      frontLeftFrames[0],
-      frontLeftFrames[0],
-      frontLeftFrames[Math.min(1, frontLeftFrames.length - 1)],
-      frontLeftFrames[Math.min(1, frontLeftFrames.length - 1)],
-      frontLeftFrames[0],
-      frontLeftFrames[0],
-    ];
-    restFrames.forEach((f, col) => {
-      const dy = col === 2 || col === 3 ? 2 : 0;
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 6, col, f, scale, 0, dy);
-      const rise = col * 3;
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 6, col, 'zSmall', 140, Math.max(8, glyphBaseY + 20 - rise), 3, [156, 224, 255]);
-      if (col >= 1) {
-        drawPixelGlyph(atlas, ATLAS_WIDTH, 6, col, 'zBig', 158, Math.max(4, glyphBaseY + 8 - Math.floor(rise * 0.8)), 3, [216, 243, 255]);
-      }
-    });
+    // Row 7: working (6f) — blinking spark
+    plant(7, sampleFrom(frontLeftFrames, 6));
+    for (const col of [0, 1, 2]) {
+      drawPixelGlyph(atlas, ATLAS_WIDTH, 7, col, 'spark', 164, glyphBaseY, 3, [102, 232, 168]);
+    }
 
-    // Row 7: running / working (6f) — active rapid animation + pulsing emerald/gold energy sparks
-    const workFrames = sampleFrom(frontLeftFrames, 6);
-    workFrames.forEach((f, col) => {
-      const dy = col % 2 === 1 ? -hopUnit : 0;
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 7, col, f, scale, 0, dy);
-      drawPixelGlyph(
-        atlas,
-        ATLAS_WIDTH,
-        7,
-        col,
-        'spark',
-        col % 2 === 0 ? 158 : 150,
-        Math.max(6, glyphBaseY + (col % 2 === 0 ? 0 : 8)),
-        3,
-        [102, 232, 168],
-      );
-      if (col % 2 === 1) {
-        drawPixelGlyph(atlas, ATLAS_WIDTH, 7, col, 'spark', 16, Math.max(8, glyphBaseY + 8), 2, [255, 220, 102]);
-      }
-    });
-
-    // Row 8: review (6f) — inspecting left & right with subtle thinking cue
-    const reviewSpecs: Array<{ right: boolean; dx: number; glyphOffset: number }> = [
-      { right: false, dx: -scale, glyphOffset: 2 },
-      { right: false, dx: -scale, glyphOffset: 0 },
-      { right: false, dx: 0, glyphOffset: 2 },
-      { right: true, dx: scale, glyphOffset: 2 },
-      { right: true, dx: scale, glyphOffset: 0 },
-      { right: true, dx: 0, glyphOffset: 2 },
-    ];
-    reviewSpecs.forEach((sp, col) => {
-      const pool = sp.right ? frontRightFrames : frontLeftFrames;
-      const f = pool[col % Math.min(pool.length, 3)];
-      blitTrimmedNearest(atlas, ATLAS_WIDTH, 8, col, f, scale, sp.dx, 0);
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 8, col, 'question', 158, Math.max(6, glyphBaseY + sp.glyphOffset), 3, [255, 226, 122]);
-    });
+    // Row 8: review (6f) — still, with question mark
+    plant(8, Array(6).fill(rest));
+    for (let col = 0; col < 6; col++) {
+      drawPixelGlyph(atlas, ATLAS_WIDTH, 8, col, 'question', 166, glyphBaseY, 3, [255, 226, 122]);
+    }
 
     // Rows 9–10 (v2 only): 16 clockwise pointer look poses starting at 0° = Up (North)
     if (version === 2) {
@@ -539,32 +455,15 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
       const bLeft = backFrames[0];
       const bRight = backFlippedFrames[0];
 
-      const lookSpecs: Array<{ frame: TrimmedFrame; dx: number; dy: number }> = [
-        // Row 9: 0° N, 22.5° NNE, 45° NE, 67.5° ENE, 90° E, 112.5° ESE, 135° SE, 157.5° SSE
-        { frame: bLeft, dx: 0, dy: -scale },
-        { frame: bRight, dx: scale, dy: -scale },
-        { frame: bRight, dx: scale * 2, dy: -scale },
-        { frame: fRight, dx: scale * 2, dy: -scale },
-        { frame: fRight, dx: scale * 2, dy: 0 },
-        { frame: fRight, dx: scale * 2, dy: scale },
-        { frame: fRight, dx: scale, dy: scale },
-        { frame: fRight, dx: 0, dy: scale },
-        // Row 10: 180° S, 202.5° SSW, 225° SW, 247.5° WSW, 270° W, 292.5° WNW, 315° NW, 337.5° NNW
-        { frame: fLeft, dx: 0, dy: scale },
-        { frame: fLeft, dx: -scale, dy: scale },
-        { frame: fLeft, dx: -scale * 2, dy: scale },
-        { frame: fLeft, dx: -scale * 2, dy: 0 },
-        { frame: fLeft, dx: -scale * 2, dy: -scale },
-        { frame: bLeft, dx: -scale * 2, dy: -scale },
-        { frame: bLeft, dx: -scale, dy: -scale },
-        { frame: bLeft, dx: 0, dy: -scale },
+      // Facing changes with the pointer; position does not.
+      const lookFrames: TrimmedFrame[] = [
+        // Row 9: N, NNE, NE, ENE, E, ESE, SE, SSE
+        bLeft, bRight, bRight, fRight, fRight, fRight, fRight, fRight,
+        // Row 10: S, SSW, SW, WSW, W, WNW, NW, NNW
+        fLeft, fLeft, fLeft, fLeft, fLeft, bLeft, bLeft, bLeft,
       ];
-
-      lookSpecs.forEach((sp, idx) => {
-        const row = idx < 8 ? 9 : 10;
-        const col = idx % 8;
-        blitTrimmedNearest(atlas, ATLAS_WIDTH, row, col, sp.frame, scale, sp.dx, sp.dy);
-      });
+      plant(9, lookFrames.slice(0, 8));
+      plant(10, lookFrames.slice(8));
     }
 
     sanitizeTransparentRgba(atlas);
@@ -585,7 +484,7 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
     const webpBuffer = await sharp(atlas, {
       raw: { width: ATLAS_WIDTH, height, channels: 4 },
     })
-      .webp({ lossless: true, effort: 6 })
+      .webp({ lossless: true, exact: true, effort: 6 })
       .toBuffer();
 
     const header = inspectWebpHeader(webpBuffer);
@@ -673,7 +572,7 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
   const previewBuf = await sharp(previewCell, {
     raw: { width: CELL_WIDTH, height: CELL_HEIGHT, channels: 4 },
   })
-    .webp({ lossless: true, effort: 6 })
+    .webp({ lossless: true, exact: true, effort: 6 })
     .toBuffer();
 
   await mkdir(petDir, { recursive: true });
@@ -690,7 +589,7 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
     generation: entry.generation,
     types: entry.types,
     isShiny: entry.isShiny ?? false,
-    source: 'gen5-showdown',
+    source: entry.source,
     credits: asset.credits,
     scaleFactor: scale,
     previewUrl: `${publicBase}/${entry.id}/preview.webp`,

@@ -79,7 +79,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
   return (
     <div className="container detail-page">
       <Link href="/" className="back-link">
-        ← Back to gallery
+        ← All pets
       </Link>
 
       <div className="detail-top-grid">
@@ -112,8 +112,8 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
             <span className="stage-badge">
               {pointerMode && version === 2
                 ? pose
-                  ? `v2 look · ${pose.angleDeg}° (${pose.compass})`
-                  : 'move cursor around pet for 360° v2 look'
+                  ? `looking ${pose.angleDeg}° (${pose.compass})`
+                  : 'move the pointer around the pet'
                 : `state: ${state}`}
             </span>
           </div>
@@ -126,7 +126,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
                 className="secondary-btn"
                 onClick={() => setWalking((w) => !w)}
               >
-                {walking ? '■ Stop walking' : '→ Take it for a walk'}
+                {walking ? 'Stop walking' : 'Take it for a walk'}
               </button>
               {pet.variants.v2 ? (
                 <button
@@ -144,7 +144,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
                     setPointerMode((v) => !v);
                   }}
                 >
-                  ◎ 360° Pointer Look (16f)
+                  Follow my pointer
                 </button>
               ) : null}
             </div>
@@ -166,7 +166,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
 
         <aside className="install-aside">
           <div>
-            <p className="eyebrow-mono">INSTALL</p>
+            <p className="eyebrow-mono">Install</p>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)' }}>
               Adds {pet.displayName} directly to <code>~/.codex/pets/{pet.id}/</code>.
             </p>
@@ -269,10 +269,10 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
         <div className="states-panel-head">
           <div>
             <p className="eyebrow-mono" style={{ marginBottom: 4 }}>
-              ANIMATION STATES · 9
+              States
             </p>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)' }}>
-              Click any live preview tile to inspect it at full scale above.
+              Pets hold still in every state. A small symbol shows what Codex is doing.
             </p>
           </div>
           <a

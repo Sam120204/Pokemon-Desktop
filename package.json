@@ -15,9 +15,9 @@
     "lint": "pnpm -r lint",
     "compile": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
     "compile:all": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
-    "compile:flagship": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
-    "install:pets": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add snorlax gengar pikachu psyduck ditto charizard-mega-x charizard-mega-y greninja lucario --registry ./catalog/manifest.json --force",
-    "install:pets:v1": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add snorlax gengar pikachu psyduck ditto charizard-mega-x charizard-mega-y greninja lucario --v1 --registry ./catalog/manifest.json --force",
+    "compile:board": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile --species pikachu,bulbasaur,charmander,squirtle,eevee,jigglypuff,togepi,meowth,mew,snorlax,vulpix,gengar,lucario,charizard,lapras,pichu,rowlet,piplup,sprigatito,fuecoco,quaxly,grookey,scorbunny,sobble,chespin,fennekin,froakie,litten,popplio,mudkip",
+    "install:pets": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add pikachu bulbasaur charmander squirtle eevee jigglypuff togepi meowth mew snorlax vulpix gengar lucario charizard lapras pichu rowlet piplup sprigatito fuecoco quaxly grookey scorbunny sobble chespin fennekin froakie litten popplio mudkip psyduck ditto charizard-mega-x charizard-mega-y greninja --registry ./catalog/manifest.json --force",
+    "install:pets:v1": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add pikachu bulbasaur charmander squirtle eevee jigglypuff togepi meowth mew snorlax vulpix gengar lucario charizard lapras pichu rowlet piplup sprigatito fuecoco quaxly grookey scorbunny sobble chespin fennekin froakie litten popplio mudkip psyduck ditto charizard-mega-x charizard-mega-y greninja --v1 --registry ./catalog/manifest.json --force",
     "doctor:pets": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js doctor",
     "dev:web": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/web dev"
   },
