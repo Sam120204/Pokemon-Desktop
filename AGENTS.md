@@ -8,10 +8,10 @@ Follow `PLAN.md` phase by phase. Do not skip Phase 1 visual/automated verificati
 
 1. **Authentic Pixel Art Only (Exact Snorlax Standard)**
    - Never use AI image generation to re-draw Pokémon or invent chibi reinterpretations.
-   - Primary sprite source is `PMDCollab/SpriteCollab` (`AnimData.xml`, `*-Anim.png`, `*-Offsets.png`, `*-Shadow.png`, `credits.txt`).
+   - Primary sprite source is high-resolution official Gen 5 Black & White / Smogon pixel art (`play.pokemonshowdown.com/sprites/gen5ani/`, `gen5ani-back/`, `gen5/`, `gen5-back/`) sized to fill ~85%–98% of the `192 × 208` cell, with optional `PMDCollab/SpriteCollab` support (`AnimData.xml`, `*-Anim.png`, `*-Offsets.png`, `*-Shadow.png`, `credits.txt`).
    - Always upscale sprites with **integer nearest-neighbor scaling** (`kernel: 'nearest'`). Never apply bilinear/bicubic resampling or arbitrary-angle bitmap rotation to pixel art.
    - Always compute PMD sheet row counts dynamically (`rows = Math.floor(height / FrameHeight)`); 1-row sheets (e.g., `Sleep-Anim.png`) face Down.
-   - Always align frames across states to a shared ground anchor (`Shadow.png` / `Offsets.png`) so the character does not jump or drift during state changes.
+   - Always align frames across states to a shared ground anchor so the character does not jump or drift during state changes.
 
 2. **Exact Codex Pet v1 & v2 Atlas Contracts**
    - Cell dimensions: `192 × 208` px, 8 columns (`1536` px wide), zero gutters, zero labels, zero borders.

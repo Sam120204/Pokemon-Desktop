@@ -1,24 +1,25 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import './globals.css';
 
-const spaceGrotesk = Space_Grotesk({
+const geist = Geist({
   subsets: ['latin'],
-  variable: '--font-space-grotesk',
+  variable: '--font-geist',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const geistMono = Geist_Mono({
   subsets: ['latin'],
-  variable: '--font-jetbrains-mono',
+  variable: '--font-geist-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'poképet · Authentic Pokémon Pets for OpenAI Codex',
+  title: 'poképet · animated Pokémon pets for Codex',
   description:
-    'Browse, preview, and install authentic pixel-art Pokémon Codex Pets (Snorlax, Gengar, Pikachu & more) with full Codex v1 & v2 compatibility.',
+    'Browse, preview, and install authentic pixel-art Pokémon pets for OpenAI Codex (Snorlax, Gengar, Pikachu, Psyduck, Ditto, Mega Charizard, Greninja, Lucario) with Codex v1 & v2 support.',
 };
 
 export default function RootLayout({
@@ -27,12 +28,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         <header className="site-header">
-          <div className="site-header-inner">
+          <div className="container site-header-inner">
             <Link href="/" className="brand" id="nav-brand">
-              <span className="brand-mark">PX</span>
+              <span className="brand-icon">&gt;_</span>
               <span>poképet</span>
             </Link>
             <nav className="site-nav" aria-label="Main navigation">
@@ -48,6 +49,7 @@ export default function RootLayout({
               <a href="/api/manifest" className="nav-link" id="nav-manifest">
                 Manifest
               </a>
+              <ThemeToggle />
             </nav>
           </div>
         </header>
@@ -55,12 +57,9 @@ export default function RootLayout({
         <main className="main-content">{children}</main>
 
         <footer className="site-footer">
-          <div className="container site-footer-inner">
-            <span>
-              Non-commercial fan project. Pokémon © Nintendo / Game Freak / Creatures Inc. Sprites
-              via PMDCollab/SpriteCollab.
-            </span>
-            <span>MIT Code · Codex v1 &amp; v2 compatible</span>
+          <div className="container">
+            Non-commercial fan project · Pokémon © Nintendo / Game Freak / Creatures Inc. · Gen 5
+            sprites via Pokémon Showdown / Smogon · Codex v1 &amp; v2 compatible
           </div>
         </footer>
       </body>

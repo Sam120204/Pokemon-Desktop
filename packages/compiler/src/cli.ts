@@ -9,7 +9,9 @@ import {
   type SpeciesOverride,
 } from '@pokemon-desktop/core';
 import { compileSpecies } from './composer.js';
+import { compileGen5Species } from './gen5Composer.js';
 import { parseCreditNames } from './parser/animdata.js';
+import { Gen5SpriteClient } from './sources/gen5.js';
 import { SpriteCollabClient } from './sources/spritecollab.js';
 
 function resolveRepoRoot(): string {
@@ -64,7 +66,8 @@ async function main() {
     : path.join(repoRoot, 'apps/web/public/pets');
   const qaOutputDir = path.join(repoRoot, 'catalog/qa');
   const manifestPath = path.join(repoRoot, 'catalog/manifest.json');
-  const cacheDir = path.join(repoRoot, '.cache/spritecollab');
+  const pmdCacheDir = path.join(repoRoot, '.cache/spritecollab');
+  const gen5CacheDir = path.join(repoRoot, '.cache/gen5-showdown');
 
   const roster = RosterFileSchema.parse(JSON.parse(await readFile(rosterPath, 'utf8')));
   const targets = speciesFilter
@@ -75,27 +78,40 @@ async function main() {
     throw new Error('No matching species found in catalog/roster.json');
   }
 
-  const client = new SpriteCollabClient(cacheDir);
-  console.log(`Fetching PMDCollab credit index...`);
-  const creditNamesRaw = await client.fetchCreditNames();
-  const creditNames = parseCreditNames(creditNamesRaw);
+  const gen5Client = new Gen5SpriteClient(gen5CacheDir);
+  const pmdClient = new SpriteCollabClient(pmdCacheDir);
+  let creditNames: Map<string, string> | null = null;
 
   const manifestEntries = [];
   for (const entry of targets) {
     const t0 = Date.now();
-    const override = await loadOverride(overridesDir, entry.id);
-    const res = await compileSpecies({
-      client,
-      creditNames,
-      entry,
-      override,
-      outputPetsDir,
-      qaOutputDir,
-    });
+    let res;
+    if (entry.source === 'pmd-collab') {
+      if (!creditNames) {
+        console.log(`Fetching PMDCollab credit index...`);
+        creditNames = parseCreditNames(await pmdClient.fetchCreditNames());
+      }
+      const override = await loadOverride(overridesDir, entry.id);
+      res = await compileSpecies({
+        client: pmdClient,
+        creditNames,
+        entry,
+        override,
+        outputPetsDir,
+        qaOutputDir,
+      });
+    } else {
+      res = await compileGen5Species({
+        client: gen5Client,
+        entry,
+        outputPetsDir,
+        qaOutputDir,
+      });
+    }
     const elapsed = Date.now() - t0;
     manifestEntries.push(res.manifestEntry);
     console.log(
-      `✓ Compiled ${entry.displayName} (#${String(entry.dexId).padStart(4, '0')}) — scale ${res.scaleFactor}x | v1 ${(res.v1Bytes / 1024).toFixed(1)} KB | v2 ${(res.v2Bytes / 1024).toFixed(1)} KB | credits: ${res.manifestEntry.credits.join(', ')} (${elapsed}ms)`,
+      `✓ Compiled ${entry.displayName} (#${String(entry.dexId).padStart(4, '0')}) [${entry.source}] — scale ${res.scaleFactor}x | v1 ${(res.v1Bytes / 1024).toFixed(1)} KB | v2 ${(res.v2Bytes / 1024).toFixed(1)} KB (${elapsed}ms)`,
     );
   }
 
