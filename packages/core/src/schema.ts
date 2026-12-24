@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const SLUG_REGEX = /^[a-z0-9]+(?:--?[a-z0-9]+)*$/;
 
 export const PetJsonSchema = z.object({
-  id: z.string().regex(SLUG_REGEX, 'id must be lowercase kebab-case'),
+  id: z.string().regex(SLUG_REGEX, 'id must be lowercase kebab-case (optional -- author separator)'),
   displayName: z.string().min(1).max(80),
   description: z.string().min(1).max(280),
   spriteVersionNumber: z.union([z.literal(1), z.literal(2)]).optional(),

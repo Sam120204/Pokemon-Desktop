@@ -124,6 +124,17 @@ describe('@pokemon-desktop/core contract & validator', () => {
       spritesheetPath: '../evil.webp',
     });
     expect(badPath.valid).toBe(false);
+
+    const communityPet = validatePetJson(
+      {
+        id: 'anya--chenxin-dlut',
+        displayName: 'Anya',
+        description: 'Community chibi pet.',
+        spritesheetPath: 'spritesheet.webp',
+      },
+      'anya--chenxin-dlut',
+    );
+    expect(communityPet.valid).toBe(true);
   });
 
   it('maps clockwise angles to v2 look poses (0 deg = North)', () => {
