@@ -1,0 +1,64 @@
+{
+  "id": "pikachu",
+  "description": "Energetic electric mouse Pokémon companion that charges up during active coding runs.",
+  "scaleOverride": 5,
+  "targetGroundY": 182,
+  "lookSourceAction": "Idle",
+  "states": {
+    "idle": {
+      "picks": [
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Walk", "dirRow": 0, "frame": 0 },
+        { "action": "Nod", "dirRow": 0, "frame": 1 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Walk", "dirRow": 0, "frame": 2 }
+      ]
+    },
+    "running-right": {
+      "action": "Walk",
+      "dirRow": 2,
+      "frames": [0, 1, 2, 3, 0, 1, 2, 3]
+    },
+    "running-left": {
+      "action": "Walk",
+      "dirRow": 6,
+      "frames": [0, 1, 2, 3, 0, 1, 2, 3]
+    },
+    "waving": {
+      "action": "Pose",
+      "dirRow": 0,
+      "frames": [0, 1, 2, 3]
+    },
+    "jumping": {
+      "action": "Hop",
+      "dirRow": 0,
+      "frames": [0, 2, 4, 7, 9]
+    },
+    "failed": {
+      "action": "Pain",
+      "dirRow": 0,
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7]
+    },
+    "waiting": {
+      "action": "Sleep",
+      "dirRow": 0,
+      "frames": [0, 0, 0, 1, 1, 1]
+    },
+    "running": {
+      "action": "Charge",
+      "dirRow": 0,
+      "frames": [0, 1, 2, 3, 4, 5]
+    },
+    "review": {
+      "picks": [
+        { "action": "Nod", "dirRow": 0, "frame": 0 },
+        { "action": "Nod", "dirRow": 0, "frame": 1 },
+        { "action": "Nod", "dirRow": 0, "frame": 2 },
+        { "action": "Idle", "dirRow": 1, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 7, "frame": 0 }
+      ]
+    }
+  }
+}

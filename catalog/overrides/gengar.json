@@ -1,0 +1,67 @@
+{
+  "id": "gengar",
+  "description": "Mischievous shadow Pokémon companion that grins, floats, and haunts long Codex runs.",
+  "scaleOverride": 4,
+  "targetGroundY": 182,
+  "lookSourceAction": "Idle",
+  "states": {
+    "idle": {
+      "picks": [
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Walk", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 1 },
+        { "action": "Idle", "dirRow": 0, "frame": 2 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 }
+      ]
+    },
+    "running-right": {
+      "action": "Walk",
+      "dirRow": 2,
+      "frames": [0, 1, 2, 3, 0, 1, 2, 3]
+    },
+    "running-left": {
+      "action": "Walk",
+      "dirRow": 6,
+      "frames": [0, 1, 2, 3, 0, 1, 2, 3]
+    },
+    "waving": {
+      "picks": [
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Pose", "dirRow": 0, "frame": 2 },
+        { "action": "Pose", "dirRow": 0, "frame": 3 },
+        { "action": "Pose", "dirRow": 0, "frame": 2 }
+      ]
+    },
+    "jumping": {
+      "action": "Hop",
+      "dirRow": 0,
+      "frames": [0, 2, 4, 6, 8]
+    },
+    "failed": {
+      "action": "Pain",
+      "dirRow": 0,
+      "frames": [1, 2, 3, 4, 6, 8, 10, 11]
+    },
+    "waiting": {
+      "action": "Sleep",
+      "dirRow": 0,
+      "frames": [0, 0, 0, 1, 1, 1]
+    },
+    "running": {
+      "action": "Charge",
+      "dirRow": 0,
+      "frames": [0, 1, 2, 4, 6, 8]
+    },
+    "review": {
+      "picks": [
+        { "action": "Nod", "dirRow": 0, "frame": 0 },
+        { "action": "Nod", "dirRow": 0, "frame": 1 },
+        { "action": "Nod", "dirRow": 0, "frame": 2 },
+        { "action": "Idle", "dirRow": 1, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 7, "frame": 0 }
+      ]
+    }
+  }
+}
