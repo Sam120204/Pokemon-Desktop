@@ -20,15 +20,12 @@ import {
 } from '@pokemon-desktop/core';
 import type { Gen5SpriteAsset } from './sources/gen5.js';
 import type { StatePoses } from './sources/poses.js';
+import {
+  renderSynthesizedLookRows,
+  renderSynthesizedStateRow,
+  type TrimmedFrame,
+} from './stateAnimator.js';
 
-interface TrimmedFrame {
-  width: number;
-  height: number;
-  /** Tightly packed RGBA of opaque bbox */
-  data: Uint8Array;
-}
-
-const TARGET_X = Math.floor(CELL_WIDTH / 2); // 96
 const BASE_GROUND_Y = 202;
 
 function sha256Hex(buf: Uint8Array): string {
@@ -115,120 +112,6 @@ function flipFrameHorizontal(frame: TrimmedFrame): TrimmedFrame {
   return { ...frame, data: out };
 }
 
-function dimFrameForFailed(frame: TrimmedFrame, factor = 0.72): TrimmedFrame {
-  const out = new Uint8Array(frame.data.length);
-  for (let i = 0; i < frame.data.length; i += 4) {
-    const a = frame.data[i + 3];
-    if (a === 0) continue;
-    // Slight cool/deflated tint for unmistakably readable error state
-    const r = frame.data[i];
-    const g = frame.data[i + 1];
-    const b = frame.data[i + 2];
-    const lum = 0.3 * r + 0.59 * g + 0.11 * b;
-    out[i] = Math.round((r * 0.65 + lum * 0.35) * factor);
-    out[i + 1] = Math.round((g * 0.65 + lum * 0.35) * factor);
-    out[i + 2] = Math.round((b * 0.72 + lum * 0.28) * Math.min(1, factor + 0.06));
-    out[i + 3] = a;
-  }
-  return { ...frame, data: out };
-}
-
-/**
- * Tiny crisp pixel-art status glyphs (drawn on a 4px pixel grid) placed in the upper corner
- * of waiting/running/failed/review cells so every Codex state is immediately legible.
- */
-const PIXEL_GLYPHS: Record<string, string[]> = {
-  zBig: [
-    '.OOOOO.',
-    'OXXXXX.',
-    '.OOOXO.',
-    '..OXO..',
-    '.OXOOO.',
-    'OXXXXXO',
-    '.OOOOO.',
-  ],
-  zSmall: [
-    'OOOO',
-    'OXXO',
-    '.OXO',
-    'OXXO',
-    'OOOO',
-  ],
-  spark: [
-    '...O...',
-    '..OXO..',
-    '.OXXXO.',
-    'OXXXXXO',
-    '.OXXXO.',
-    '..OXO..',
-    '...O...',
-  ],
-  sweat: [
-    '..OO..',
-    '.OXXO.',
-    'OXWWXO',
-    'OXXXXO',
-    'OXXXXO',
-    '.OOOO.',
-  ],
-  question: [
-    '.OOOO.',
-    'OXXXXO',
-    'OO..XO',
-    '..OXO.',
-    '..OXO.',
-    '..OO..',
-    '..OXO.',
-    '..OO..',
-  ],
-};
-
-function drawPixelGlyph(
-  atlas: Uint8Array,
-  atlasWidth: number,
-  row: number,
-  col: number,
-  glyphName: keyof typeof PIXEL_GLYPHS,
-  cellX: number,
-  cellY: number,
-  pixelSize: number,
-  fillRgb: [number, number, number],
-  outlineRgb: [number, number, number] = [20, 24, 32],
-): void {
-  const pattern = PIXEL_GLYPHS[glyphName];
-  if (!pattern) return;
-  const originX = col * CELL_WIDTH;
-  const originY = row * CELL_HEIGHT;
-
-  for (let gy = 0; gy < pattern.length; gy++) {
-    const line = pattern[gy];
-    for (let gx = 0; gx < line.length; gx++) {
-      const ch = line[gx];
-      if (ch === '.') continue;
-      const color =
-        ch === 'O'
-          ? outlineRgb
-          : ch === 'W'
-            ? ([245, 252, 255] as [number, number, number])
-            : fillRgb;
-
-      for (let oy = 0; oy < pixelSize; oy++) {
-        const py = cellY + gy * pixelSize + oy;
-        if (py < 2 || py >= CELL_HEIGHT - 2) continue;
-        for (let ox = 0; ox < pixelSize; ox++) {
-          const px = cellX + gx * pixelSize + ox;
-          if (px < 2 || px >= CELL_WIDTH - 2) continue;
-          const idx = ((originY + py) * atlasWidth + (originX + px)) * 4;
-          atlas[idx] = color[0];
-          atlas[idx + 1] = color[1];
-          atlas[idx + 2] = color[2];
-          atlas[idx + 3] = 255;
-        }
-      }
-    }
-  }
-}
-
 function pickCleanFrames(frames: TrimmedFrame[], scale: number): TrimmedFrame[] {
   const maxW = Math.floor(CELL_WIDTH / scale);
   const maxH = Math.floor(CELL_HEIGHT / scale);
@@ -243,60 +126,6 @@ function sampleFrom<T>(arr: T[], count: number): T[] {
     const idx = Math.floor((i * arr.length) / count) % arr.length;
     return arr[idx];
   });
-}
-
-function blitTrimmedNearest(
-  atlas: Uint8Array,
-  atlasWidth: number,
-  row: number,
-  col: number,
-  frame: TrimmedFrame,
-  scale: number,
-): void {
-  const sw = frame.width * scale;
-  const sh = frame.height * scale;
-
-  let originX = Math.round(TARGET_X - sw / 2);
-  // Feet always rest on the ground baseline, whatever the frame's height
-  let originY = BASE_GROUND_Y - sh;
-
-  // Soft clamp inside 192x208 cell so zero pixels ever get clipped off an edge
-  if (originX < 0) originX = 0;
-  if (originX + sw > CELL_WIDTH) originX = Math.max(0, CELL_WIDTH - sw);
-  if (originY < 0) originY = 0;
-  if (originY + sh > CELL_HEIGHT) originY = Math.max(0, CELL_HEIGHT - sh);
-
-  const cellOriginX = col * CELL_WIDTH;
-  const cellOriginY = row * CELL_HEIGHT;
-
-  for (let sy = 0; sy < frame.height; sy++) {
-    for (let sx = 0; sx < frame.width; sx++) {
-      const sIdx = (sy * frame.width + sx) * 4;
-      const a = frame.data[sIdx + 3];
-      if (a === 0) continue;
-
-      const r = frame.data[sIdx];
-      const g = frame.data[sIdx + 1];
-      const b = frame.data[sIdx + 2];
-
-      const baseDx = originX + sx * scale;
-      const baseDy = originY + sy * scale;
-
-      for (let oy = 0; oy < scale; oy++) {
-        const py = baseDy + oy;
-        if (py < 0 || py >= CELL_HEIGHT) continue;
-        for (let ox = 0; ox < scale; ox++) {
-          const px = baseDx + ox;
-          if (px < 0 || px >= CELL_WIDTH) continue;
-          const dIdx = ((cellOriginY + py) * atlasWidth + (cellOriginX + px)) * 4;
-          atlas[dIdx] = r;
-          atlas[dIdx + 1] = g;
-          atlas[dIdx + 2] = b;
-          atlas[dIdx + 3] = a;
-        }
-      }
-    }
-  }
 }
 
 async function renderQaContactSheet(
@@ -395,91 +224,41 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
 
   const petDir = path.join(outputPetsDir, entry.id);
 
-  const maxRenderedH = Math.max(...frontLeftFrames.map((f) => f.height * scale));
-  // Anchor corner status glyphs cleanly near the top-right of each species' actual head
-  const glyphBaseY = Math.max(8, Math.min(BASE_GROUND_Y - maxRenderedH - 12, 82));
-
   function composeAtlas(version: SpriteContractVersion): Uint8Array {
     const height = version === 2 ? V2_ATLAS_HEIGHT : V1_ATLAS_HEIGHT;
     const atlas = new Uint8Array(ATLAS_WIDTH * height * 4);
 
-    // Sprites are planted: no row adds positional offsets. Codex loops every row, so even a
-    // 2px "breathing" offset reads as constant bobbing. State is shown by the corner glyph.
-    const rest = frontLeftFrames[0];
-    const plant = (row: number, frames: TrimmedFrame[]) =>
-      frames.forEach((f, col) => blitTrimmedNearest(atlas, ATLAS_WIDTH, row, col, f, scale));
-
-    // Row 0: idle (6f) — the source art's own loop, or a held frame for single stills
-    plant(0, sampleFrom(frontLeftFrames, 6));
-
-    // Rows 1–2: walk right / left (8f) — Codex moves the pet horizontally itself
-    plant(1, sampleFrom(frontRightFrames, 8));
-    plant(2, sampleFrom(frontLeftFrames, 8));
-
-    // Row 3: waving (4f) + spark
-    plant(3, sampleFrom(frontLeftFrames, 4));
-    for (const col of [1, 2]) {
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 3, col, 'spark', 164, glyphBaseY, 3, [255, 224, 92]);
-    }
-
-    // Row 4: jumping (5f) — held in place
-    plant(4, sampleFrom(frontLeftFrames, 5));
-
-    // Row 5: failed (8f) — deflated tint + sweatdrop
-    plant(5, sampleFrom(frontLeftFrames, 8).map((f, col) => (col >= 2 ? dimFrameForFailed(f, 0.74) : f)));
-    for (let col = 2; col < 8; col++) {
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 5, col, 'sweat', 162, glyphBaseY, 4, [94, 198, 255]);
-    }
-
-    // Row 6: waiting (6f) — still, with Zzz
-    plant(6, Array(6).fill(rest));
-    for (let col = 0; col < 6; col++) {
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 6, col, 'zSmall', 150, glyphBaseY + 18, 3, [156, 224, 255]);
-      if (col >= 2) {
-        drawPixelGlyph(atlas, ATLAS_WIDTH, 6, col, 'zBig', 166, glyphBaseY, 3, [216, 243, 255]);
+    for (const spec of CODEX_ANIMATION_ROWS) {
+      const customCells = poses.get(spec.state);
+      if (customCells) {
+        sampleFrom(customCells, spec.frames).forEach((cell, col) => {
+          for (let y = 0; y < CELL_HEIGHT; y++) {
+            const src = y * CELL_WIDTH * 4;
+            const dst = ((spec.row * CELL_HEIGHT + y) * ATLAS_WIDTH + col * CELL_WIDTH) * 4;
+            atlas.set(cell.subarray(src, src + CELL_WIDTH * 4), dst);
+          }
+        });
+      } else {
+        renderSynthesizedStateRow(spec.state, {
+          atlas,
+          entry,
+          frontLeftFrames,
+          frontRightFrames,
+          scale,
+        });
       }
-    }
-
-    // Row 7: working (6f) — blinking spark
-    plant(7, sampleFrom(frontLeftFrames, 6));
-    for (const col of [0, 1, 2]) {
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 7, col, 'spark', 164, glyphBaseY, 3, [102, 232, 168]);
-    }
-
-    // Row 8: review (6f) — still, with question mark
-    plant(8, Array(6).fill(rest));
-    for (let col = 0; col < 6; col++) {
-      drawPixelGlyph(atlas, ATLAS_WIDTH, 8, col, 'question', 166, glyphBaseY, 3, [255, 226, 122]);
     }
 
     // Rows 9–10 (v2 only): 16 clockwise pointer look poses starting at 0° = Up (North)
     if (version === 2) {
-      const fLeft = frontLeftFrames[0];
-      const fRight = frontRightFrames[0];
-      const bLeft = backFrames[0];
-      const bRight = backFlippedFrames[0];
-
-      // Facing changes with the pointer; position does not.
-      const lookFrames: TrimmedFrame[] = [
-        // Row 9: N, NNE, NE, ENE, E, ESE, SE, SSE
-        bLeft, bRight, bRight, fRight, fRight, fRight, fRight, fRight,
-        // Row 10: S, SSW, SW, WSW, W, WNW, NW, NNW
-        fLeft, fLeft, fLeft, fLeft, fLeft, bLeft, bLeft, bLeft,
-      ];
-      plant(9, lookFrames.slice(0, 8));
-      plant(10, lookFrames.slice(8));
-    }
-
-    for (const spec of CODEX_ANIMATION_ROWS) {
-      const cells = poses.get(spec.state);
-      if (!cells) continue;
-      sampleFrom(cells, spec.frames).forEach((cell, col) => {
-        for (let y = 0; y < CELL_HEIGHT; y++) {
-          const src = y * CELL_WIDTH * 4;
-          const dst = ((spec.row * CELL_HEIGHT + y) * ATLAS_WIDTH + col * CELL_WIDTH) * 4;
-          atlas.set(cell.subarray(src, src + CELL_WIDTH * 4), dst);
-        }
-      });
+      renderSynthesizedLookRows(
+        atlas,
+        frontLeftFrames,
+        frontRightFrames,
+        backFrames,
+        backFlippedFrames,
+        scale,
+      );
     }
 
     sanitizeTransparentRgba(atlas);

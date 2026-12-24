@@ -272,13 +272,11 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
               States
             </p>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)' }}>
-              {pet.posedStates?.length
-                ? pet.posedStates.length === CODEX_ANIMATION_ROWS.length
-                  ? 'Every state has its own artwork.'
-                  : `${pet.posedStates.length} of ${CODEX_ANIMATION_ROWS.length} states have their own artwork.`
-                : pet.animated
-                  ? 'Every state plays the same loop. A small symbol shows what Codex is doing.'
-                  : 'This pet has one picture, so every state uses it. A small symbol shows what Codex is doing.'}
+              {pet.posedStates?.length === CODEX_ANIMATION_ROWS.length
+                ? 'Every state has hand-drawn custom artwork.'
+                : pet.posedStates?.length
+                  ? `${pet.posedStates.length} of ${CODEX_ANIMATION_ROWS.length} states use custom folders; the rest use animated poses & props.`
+                  : 'All 9 states are animated with distinct poses and props (coding laptop, magnifying glass, sleep, jump, walk, and more).'}
             </p>
           </div>
           <a
