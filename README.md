@@ -2,10 +2,12 @@
 
 Pixel-art **Pokémon Codex Pets** — a deterministic sprite compiler, cross-platform CLI installer, and gallery website supporting both **Codex Pet v1 (`1536×1872`)** and **Codex Pet v2 (`1536×2288`, 16 clockwise pointer look poses)**.
 
-### Roster (36 cohesive chibi pets — 100% offline)
-- **Bobbin (1)**: original thread-spool pet with hand-drawn artwork for all nine states (`catalog/sprites/bobbin/draw.py`).
-- **Chibi Classics (5)**: Ditto, Psyduck, Greninja, Mega Charizard X, and Mega Charizard Y — hand-drawn thick-outline chibi pixel art matching the sticker-board style with full 9-state animations (`catalog/sprites/draw_chibi_classics.py`).
-- **Board Pokémon (30)**: Pikachu, Snorlax, Gengar, Charizard, Lucario, Eevee, starters, and favorites in `catalog/sprites/` with articulated 9-state pixel-art animations (grounded idle, split-leg run cycles, arm-waving, tucked jumping, collapsed teary failed, curled sleeping waiting, Codex laptop running, face-level magnifying-glass review, and 16-angle v2 pointer look poses).
+### Roster (38 pets)
+- **Bobbin (1)**: an original character with its own artwork for all nine states. Edit and rerun `catalog/sprites/bobbin/draw.py` to change it.
+- **Gen 5 pets (7)**: Mega Charizard X, Lucario Classic, Greninja, Ditto, Psyduck, Pikachu Classic and Mega Charizard Y, fetched from Pokémon Showdown at compile time. Idle plays the sprite's own loop.
+- **Board pets (30)**: still sprites committed in `catalog/sprites/`. No download needed.
+
+Every Pokémon without custom per-state artwork automatically gets distinct, crisp pixel-art animations for all nine Codex states (grounded idle, waddle/glide run cycles with dust/wind, cheerful waving, squash-and-stretch jumping, slumped storm-cloud failed, cozy zZz waiting, Codex laptop running, magnifying-glass review, plus 16-angle v2 pointer look poses).
 
 ### Override any state with custom pose frames
 Add PNG frames, each exactly 192×208 with a transparent background, then recompile:
@@ -20,8 +22,9 @@ States: `idle`, `running-right`, `running-left`, `waving`, `jumping`, `failed`, 
 
 ```bash
 pnpm install
-pnpm compile:all     # Compiles & validates all 36 pets completely offline
-pnpm install:pets    # Installs all 36 directly into ~/.codex/pets/ (Codex v2 default)
+pnpm compile:all     # Compiles & validates all 38 pets (needs access to play.pokemonshowdown.com)
+pnpm compile:board   # Or: only Bobbin and the 30 board pets, fully offline
+pnpm install:pets    # Installs all 38 directly into ~/.codex/pets/ (Codex v2 default)
 pnpm doctor:pets     # Verifies every installed pet.json & WebP dimensions
 pnpm dev:web         # Opens the interactive gallery
 ```

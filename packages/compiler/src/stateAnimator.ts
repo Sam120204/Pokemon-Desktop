@@ -2,7 +2,6 @@ import {
   ATLAS_WIDTH,
   CELL_HEIGHT,
   CELL_WIDTH,
-  CODEX_ANIMATION_ROWS,
   type CodexPetStateName,
   type RosterEntry,
 } from '@pokemon-desktop/core';
@@ -10,343 +9,234 @@ import {
 export interface TrimmedFrame {
   width: number;
   height: number;
+  /** Tightly packed RGBA of opaque bbox */
   data: Uint8Array;
 }
 
+export interface SpriteTransformOpts {
+  /** Destination horizontal offset in atlas pixels */
+  dx?: number;
+  /** Destination vertical offset in atlas pixels (negative = upward) */
+  dy?: number;
+  /** Horizontal scale multiplier relative to base integer scale */
+  scaleX?: number;
+  /** Vertical scale multiplier relative to base integer scale */
+  scaleY?: number;
+  /** Bottom-anchored horizontal shear in px at top of sprite (positive leans right) */
+  shearTopPx?: number;
+  /** Optional dim/desaturate tint (0..1) */
+  dimFactor?: number;
+  /** Draw a soft dark pixel shadow ellipse under the feet */
+  shadowRadiusX?: number;
+}
+
+type Rgb = [number, number, number];
+
 const TARGET_X = Math.floor(CELL_WIDTH / 2); // 96
 const BASE_GROUND_Y = 200;
-const P = 4; // 4px logical pixel grid matching bobbin/draw.py & board chibi sprites
+const INK: Rgb = [32, 22, 42];
+const WHITE: Rgb = [252, 250, 245];
 
-type RGBA = readonly [number, number, number, number];
-
-const INK: RGBA = [26, 14, 41, 255];
-const WHITE: RGBA = [255, 253, 247, 255];
-const SHADOW_RGBA: RGBA = [20, 12, 34, 92];
-const GOLD: RGBA = [255, 211, 92, 255];
-const GOLD_D: RGBA = [201, 139, 36, 255];
-const MINT: RGBA = [88, 224, 165, 255];
-const SKY: RGBA = [110, 214, 255, 255];
-const SKY_LIGHT: RGBA = [212, 246, 255, 255];
-const TEAR: RGBA = [82, 200, 255, 255];
-const TEAR_HI: RGBA = [191, 240, 255, 255];
-const HEART_RED: RGBA = [242, 92, 132, 255];
-const CLOUD: RGBA = [114, 126, 154, 255];
-const CLOUD_D: RGBA = [74, 84, 112, 255];
-const LAPTOP_BODY: RGBA = [142, 161, 184, 255];
-const LAPTOP_DARK: RGBA = [78, 95, 117, 255];
-const LAPTOP_LIGHT: RGBA = [212, 226, 240, 255];
-const SCREEN_BG: RGBA = [24, 38, 54, 255];
-const DUST_LIGHT: RGBA = [238, 242, 247, 255];
-const DUST_MID: RGBA = [196, 204, 220, 255];
-
-const TYPE_ACCENTS: Record<string, RGBA> = {
-  electric: [255, 220, 74, 255],
-  fire: [255, 132, 66, 255],
-  water: [86, 198, 255, 255],
-  grass: [106, 224, 126, 255],
-  ghost: [194, 132, 255, 255],
-  psychic: [255, 138, 206, 255],
-  fairy: [255, 166, 214, 255],
-  fighting: [244, 122, 92, 255],
-  dragon: [108, 174, 255, 255],
-  ice: [148, 238, 255, 255],
-  dark: [164, 136, 214, 255],
-  poison: [198, 116, 242, 255],
-  normal: [142, 224, 194, 255],
-};
-
-const FLOATER_IDS = new Set([
-  'gengar',
+const FLOATING_IDS = new Set([
   'mew',
+  'gengar',
   'charizard',
   'charizard-mega-x',
   'charizard-mega-y',
   'rowlet',
 ]);
 
-const SLEEPY_IDS = new Set([
-  'snorlax',
-  'jigglypuff',
-  'rowlet',
-  'ditto',
-  'psyduck',
-]);
+const SLEEPY_BUBBLE_IDS = new Set(['snorlax', 'jigglypuff', 'rowlet', 'ditto', 'psyduck']);
 
-function accentFor(entry: RosterEntry): RGBA {
-  for (const t of entry.types) {
-    if (TYPE_ACCENTS[t]) return TYPE_ACCENTS[t];
+function accentRgbForTypes(types: string[]): Rgb {
+  const primary = (types[0] ?? 'normal').toLowerCase();
+  switch (primary) {
+    case 'fire':
+      return [255, 132, 64];
+    case 'electric':
+      return [255, 218, 68];
+    case 'water':
+      return [88, 196, 255];
+    case 'grass':
+      return [92, 218, 134];
+    case 'ghost':
+      return [178, 128, 255];
+    case 'psychic':
+    case 'fairy':
+      return [255, 148, 206];
+    case 'fighting':
+    case 'dragon':
+      return [110, 198, 255];
+    default:
+      return [88, 214, 166]; // classic Codex mint-emerald
   }
-  return MINT;
 }
 
-function sampleFrom<T>(arr: T[], count: number): T[] {
-  if (arr.length === 0) throw new Error('Cannot sample from empty frame array');
-  if (arr.length === 1) return Array(count).fill(arr[0]);
-  return Array.from({ length: count }, (_, i) => {
-    const idx = Math.floor((i * arr.length) / count) % arr.length;
-    return arr[idx];
-  });
-}
-
-function blendPixel(
+/** Paint a single 4x4 logical pixel block (on 48x52 grid -> 192x208 cell) */
+function putBlock(
   atlas: Uint8Array,
   atlasWidth: number,
-  x: number,
-  y: number,
-  color: RGBA,
-): void {
-  const height = Math.floor(atlas.length / (atlasWidth * 4));
-  if (x < 0 || x >= atlasWidth || y < 0 || y >= height) return;
-  const idx = (y * atlasWidth + x) * 4;
-  const sa = color[3] / 255;
-  if (sa <= 0) return;
-
-  if (sa >= 1 || atlas[idx + 3] === 0) {
-    atlas[idx] = color[0];
-    atlas[idx + 1] = color[1];
-    atlas[idx + 2] = color[2];
-    atlas[idx + 3] = color[3];
-    return;
-  }
-
-  const da = atlas[idx + 3] / 255;
-  const outA = sa + da * (1 - sa);
-  if (outA <= 0) return;
-  atlas[idx] = Math.round((color[0] * sa + atlas[idx] * da * (1 - sa)) / outA);
-  atlas[idx + 1] = Math.round((color[1] * sa + atlas[idx + 1] * da * (1 - sa)) / outA);
-  atlas[idx + 2] = Math.round((color[2] * sa + atlas[idx + 2] * da * (1 - sa)) / outA);
-  atlas[idx + 3] = Math.round(outA * 255);
-}
-
-function drawBlock(
-  atlas: Uint8Array,
   row: number,
   col: number,
-  cx: number,
-  cy: number,
-  color: RGBA,
-  blockSize: number = P,
+  gx: number,
+  gy: number,
+  rgb: Rgb,
+  alpha = 255,
+  blockSize = 4,
 ): void {
-  const cellX = col * CELL_WIDTH;
-  const cellY = row * CELL_HEIGHT;
-  for (let dy = 0; dy < blockSize; dy++) {
-    const py = cy + dy;
+  const originX = col * CELL_WIDTH;
+  const originY = row * CELL_HEIGHT;
+  const startX = Math.round(gx * blockSize);
+  const startY = Math.round(gy * blockSize);
+
+  for (let oy = 0; oy < blockSize; oy++) {
+    const py = startY + oy;
     if (py < 0 || py >= CELL_HEIGHT) continue;
-    for (let dx = 0; dx < blockSize; dx++) {
-      const px = cx + dx;
+    for (let ox = 0; ox < blockSize; ox++) {
+      const px = startX + ox;
       if (px < 0 || px >= CELL_WIDTH) continue;
-      blendPixel(atlas, ATLAS_WIDTH, cellX + px, cellY + py, color);
-    }
-  }
-}
-
-function drawPattern(
-  atlas: Uint8Array,
-  row: number,
-  col: number,
-  originX: number,
-  originY: number,
-  pattern: readonly string[],
-  palette: Record<string, RGBA>,
-  blockSize: number = P,
-): void {
-  for (let r = 0; r < pattern.length; r++) {
-    const line = pattern[r];
-    for (let c = 0; c < line.length; c++) {
-      const ch = line[c];
-      const color = palette[ch];
-      if (!color) continue;
-      drawBlock(atlas, row, col, originX + c * blockSize, originY + r * blockSize, color, blockSize);
-    }
-  }
-}
-
-function drawGroundShadow(
-  atlas: Uint8Array,
-  row: number,
-  col: number,
-  centerX: number,
-  groundY: number,
-  radiusX: number,
-  radiusY: number = 6,
-): void {
-  const cellX = col * CELL_WIDTH;
-  const cellY = row * CELL_HEIGHT;
-  const rx = Math.max(8, Math.round(radiusX));
-  const ry = Math.max(3, Math.round(radiusY));
-
-  for (let dy = -ry; dy <= ry; dy++) {
-    const py = groundY + dy;
-    if (py < 0 || py >= CELL_HEIGHT) continue;
-    for (let dx = -rx; dx <= rx; dx++) {
-      const px = centerX + dx;
-      if (px < 0 || px >= CELL_WIDTH) continue;
-      const dist = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
-      if (dist <= 1) {
-        const inner = dist < 0.55;
-        const alpha = inner ? SHADOW_RGBA[3] : Math.round(SHADOW_RGBA[3] * 0.52);
-        blendPixel(atlas, ATLAS_WIDTH, cellX + px, cellY + py, [
-          SHADOW_RGBA[0],
-          SHADOW_RGBA[1],
-          SHADOW_RGBA[2],
-          alpha,
-        ]);
+      const idx = ((originY + py) * atlasWidth + (originX + px)) * 4;
+      if (alpha >= 255 || atlas[idx + 3] === 0) {
+        atlas[idx] = rgb[0];
+        atlas[idx + 1] = rgb[1];
+        atlas[idx + 2] = rgb[2];
+        atlas[idx + 3] = alpha;
+      } else {
+        const a = alpha / 255;
+        atlas[idx] = Math.round(rgb[0] * a + atlas[idx] * (1 - a));
+        atlas[idx + 1] = Math.round(rgb[1] * a + atlas[idx + 1] * (1 - a));
+        atlas[idx + 2] = Math.round(rgb[2] * a + atlas[idx + 2] * (1 - a));
+        atlas[idx + 3] = Math.min(255, Math.round(alpha + atlas[idx + 3] * (1 - a)));
       }
     }
   }
 }
 
-interface ArticulatedBlitOptions {
-  atlas: Uint8Array;
-  frame: TrimmedFrame;
-  row: number;
-  col: number;
-  scale: number;
-  dx?: number;
-  dy?: number;
-  scaleX?: number;
-  scaleY?: number;
-  /** Whole-body bottom-anchored horizontal lean in px at top of sprite */
-  shearTopPx?: number;
-  /** Independent head horizontal/vertical offset (top ~45% of sprite) */
-  headDx?: number;
-  headDy?: number;
-  /** Independent left/right side-arm vertical & horizontal offset (mid-torso outer ~24%) */
-  leftArmDx?: number;
-  leftArmDy?: number;
-  rightArmDx?: number;
-  rightArmDy?: number;
-  /** Independent left/right leg stride offsets (bottom ~27% of sprite) */
-  leftLegDx?: number;
-  leftLegDy?: number;
-  rightLegDx?: number;
-  rightLegDy?: number;
-  /** Optional cool gloomy dim factor for failed state (0..1) */
-  dimFactor?: number;
-  groundY?: number;
+/** Paint a small outlined ASCII pixel pattern on the 4px logical grid */
+function drawPattern(
+  atlas: Uint8Array,
+  atlasWidth: number,
+  row: number,
+  col: number,
+  pattern: string[],
+  gx0: number,
+  gy0: number,
+  palette: Record<string, Rgb | [number, number, number, number]>,
+  blockSize = 4,
+): void {
+  for (let y = 0; y < pattern.length; y++) {
+    const line = pattern[y];
+    for (let x = 0; x < line.length; x++) {
+      const ch = line[x];
+      if (ch === '.' || ch === ' ') continue;
+      const colSpec = palette[ch];
+      if (!colSpec) continue;
+      const rgb: Rgb = [colSpec[0], colSpec[1], colSpec[2]];
+      const alpha = colSpec.length === 4 ? colSpec[3] : 255;
+      putBlock(atlas, atlasWidth, row, col, gx0 + x, gy0 + y, rgb, alpha, blockSize);
+    }
+  }
 }
 
-interface SpriteBounds {
-  topY: number;
-  bottomY: number;
-  leftX: number;
-  rightX: number;
-  centerX: number;
-  height: number;
-  width: number;
+/** Draw a crisp grounded shadow ellipse on the 4px pixel grid */
+function drawGroundShadow(
+  atlas: Uint8Array,
+  atlasWidth: number,
+  row: number,
+  col: number,
+  radiusXpx: number,
+  centerXpx = TARGET_X,
+  groundYpx = BASE_GROUND_Y,
+): void {
+  if (radiusXpx <= 0) return;
+  const originX = col * CELL_WIDTH;
+  const originY = row * CELL_HEIGHT;
+  const ry = Math.max(4, Math.round(radiusXpx * 0.22));
+
+  for (let py = groundYpx - ry; py <= groundYpx + 2; py++) {
+    if (py < 0 || py >= CELL_HEIGHT) continue;
+    for (let px = centerXpx - radiusXpx; px <= centerXpx + radiusXpx; px++) {
+      if (px < 0 || px >= CELL_WIDTH) continue;
+      const nx = (px - centerXpx) / radiusXpx;
+      const ny = (py - (groundYpx - 1)) / ry;
+      if (nx * nx + ny * ny <= 1) {
+        const idx = ((originY + py) * atlasWidth + (originX + px)) * 4;
+        if (atlas[idx + 3] === 0) {
+          atlas[idx] = 24;
+          atlas[idx + 1] = 20;
+          atlas[idx + 2] = 34;
+          atlas[idx + 3] = 72;
+        }
+      }
+    }
+  }
 }
 
 /**
- * Gap-free inverse-mapped 3-zone articulated pixel sampler (nearest-neighbor only, zero blur, zero comb gaps).
- * Because every destination pixel pulls from a continuous inverse-warped source coordinate,
- * sprites remain 100% solid and watertight with crisp dark outlines across all states.
+ * Nearest-neighbor sprite blitter supporting bottom-anchored squash/stretch,
+ * horizontal lean shear (for natural waddles/glides), and optional dim tint.
+ * Guarantees zero pixel clipping outside the 192x208 cell.
  */
-function blitArticulatedFrame(opts: ArticulatedBlitOptions): SpriteBounds {
-  const {
-    atlas,
-    frame,
-    row,
-    col,
-    scale,
-    dx = 0,
-    dy = 0,
-    scaleX = 1,
-    scaleY = 1,
-    shearTopPx = 0,
-    headDx = 0,
-    headDy = 0,
-    leftArmDx = 0,
-    leftArmDy = 0,
-    rightArmDx = 0,
-    rightArmDy = 0,
-    leftLegDx = 0,
-    leftLegDy = 0,
-    rightLegDx = 0,
-    rightLegDy = 0,
-    dimFactor,
-    groundY = BASE_GROUND_Y,
-  } = opts;
+export function blitTransformedSprite(
+  atlas: Uint8Array,
+  atlasWidth: number,
+  row: number,
+  col: number,
+  frame: TrimmedFrame,
+  baseScale: number,
+  opts: SpriteTransformOpts = {},
+): { topY: number; bottomY: number; leftX: number; rightX: number } {
+  const dx = opts.dx ?? 0;
+  const dy = opts.dy ?? 0;
+  const scaleX = opts.scaleX ?? 1;
+  const scaleY = opts.scaleY ?? 1;
+  const shearTopPx = opts.shearTopPx ?? 0;
+  const dimFactor = opts.dimFactor;
 
-  const baseW = frame.width * scale;
-  const baseH = frame.height * scale;
+  const targetW = Math.max(4, Math.round(frame.width * baseScale * scaleX));
+  const targetH = Math.max(4, Math.round(frame.height * baseScale * scaleY));
 
-  const maxW = CELL_WIDTH - 12;
-  const maxH = CELL_HEIGHT - 12;
-  const fitRatio = Math.min(1, maxW / (baseW * scaleX), maxH / (baseH * scaleY));
+  // Clamp dimensions if stretch would exceed the 192x208 cell
+  const fitRatio = Math.min(1, (CELL_WIDTH - 4) / targetW, (CELL_HEIGHT - 4) / targetH);
+  const drawW = Math.max(4, Math.round(targetW * fitRatio));
+  const drawH = Math.max(4, Math.round(targetH * fitRatio));
 
-  const drawW = Math.max(1, Math.round(baseW * scaleX * fitRatio));
-  const drawH = Math.max(1, Math.round(baseH * scaleY * fitRatio));
+  let originX = Math.round(TARGET_X - drawW / 2) + dx;
+  let originY = BASE_GROUND_Y - drawH + dy;
 
+  // Account for shear extents so zero pixels clip off left/right edges
   const minShear = Math.min(0, shearTopPx);
   const maxShear = Math.max(0, shearTopPx);
+  if (originX + minShear < 2) originX = 2 - minShear;
+  if (originX + drawW + maxShear > CELL_WIDTH - 2) {
+    originX = Math.max(2 - minShear, CELL_WIDTH - 2 - drawW - maxShear);
+  }
+  if (originY < 2) originY = 2;
+  if (originY + drawH > CELL_HEIGHT - 2) originY = Math.max(2, CELL_HEIGHT - 2 - drawH);
 
-  let originX = TARGET_X - Math.floor(drawW / 2) + dx;
-  originX = Math.max(4 - minShear, Math.min(CELL_WIDTH - 4 - drawW - maxShear, originX));
-
-  let originY = groundY - drawH + dy;
-  originY = Math.max(4, Math.min(CELL_HEIGHT - 4 - drawH, originY));
+  if (opts.shadowRadiusX && opts.shadowRadiusX > 0) {
+    drawGroundShadow(atlas, atlasWidth, row, col, opts.shadowRadiusX, TARGET_X + Math.round(dx * 0.5));
+  }
 
   const cellOriginX = col * CELL_WIDTH;
   const cellOriginY = row * CELL_HEIGHT;
 
-  // Compute safe destination bounding box to pull-sample over
-  const padL = Math.max(0, -minShear, -headDx, -leftArmDx, -leftLegDx, -rightLegDx) + 2;
-  const padR = Math.max(0, maxShear, headDx, rightArmDx, leftLegDx, rightLegDx) + 2;
-  const padT = Math.max(0, -headDy, -leftArmDy, -rightArmDy, -leftLegDy, -rightLegDy) + 2;
-  const padB = Math.max(0, headDy, leftArmDy, rightArmDy, leftLegDy, rightLegDy) + 2;
+  for (let py = 0; py < drawH; py++) {
+    const sy = Math.min(frame.height - 1, Math.floor((py * frame.height) / drawH));
+    // Bottom-anchored shear: 0 at feet (py = drawH - 1), full shearTopPx at head (py = 0)
+    const tFromBottom = 1 - py / Math.max(1, drawH - 1);
+    const rowShiftX = Math.round(shearTopPx * tFromBottom);
+    const dstY = originY + py;
+    if (dstY < 0 || dstY >= CELL_HEIGHT) continue;
 
-  const dstX0 = Math.max(2, originX - padL);
-  const dstX1 = Math.min(CELL_WIDTH - 3, originX + drawW + padR);
-  const dstY0 = Math.max(2, originY - padT);
-  const dstY1 = Math.min(CELL_HEIGHT - 3, originY + drawH + padB);
-
-  const smoothstep = (edge0: number, edge1: number, x: number): number => {
-    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
-  };
-
-  for (let dstY = dstY0; dstY <= dstY1; dstY++) {
-    const ly = dstY - originY;
-    const ny = ly / Math.max(1, drawH - 1); // 0 at top, 1 at bottom
-    const tFromBottom = Math.max(0, Math.min(1, 1 - ny));
-    const rowShiftX = shearTopPx * tFromBottom;
-
-    // Smooth vertical zone weights (zero hard discontinuities -> zero tear lines!)
-    const headW = 1 - smoothstep(0.18, 0.48, ny);
-    const armVertW = smoothstep(0.30, 0.44, ny) * (1 - smoothstep(0.55, 0.68, ny));
-    const legW = smoothstep(0.68, 0.86, ny);
-
-    for (let dstX = dstX0; dstX <= dstX1; dstX++) {
-      const lx = dstX - originX - rowShiftX;
-      const nx = lx / Math.max(1, drawW - 1); // 0 at left, 1 at right
-
-      let offX = headDx * headW;
-      let offY = headDy * headW;
-
-      if (armVertW > 0) {
-        const leftW = (1 - smoothstep(0.08, 0.34, nx)) * armVertW;
-        const rightW = smoothstep(0.66, 0.92, nx) * armVertW;
-        offX += leftArmDx * leftW + rightArmDx * rightW;
-        offY += leftArmDy * leftW + rightArmDy * rightW;
-      }
-
-      if (legW > 0) {
-        const isLeft = 1 - smoothstep(0.42, 0.58, nx);
-        const isRight = smoothstep(0.42, 0.58, nx);
-        offX += (leftLegDx * isLeft + rightLegDx * isRight) * legW;
-        offY += (leftLegDy * isLeft + rightLegDy * isRight) * legW;
-      }
-
-      // Inverse sample: pull from (lx - offX, ly - offY)
-      const srcLx = lx - offX;
-      const srcLy = ly - offY;
-      if (srcLx < 0 || srcLx >= drawW || srcLy < 0 || srcLy >= drawH) continue;
-
-      const sx = Math.min(frame.width - 1, Math.max(0, Math.floor((srcLx * frame.width) / drawW)));
-      const sy = Math.min(frame.height - 1, Math.max(0, Math.floor((srcLy * frame.height) / drawH)));
+    for (let px = 0; px < drawW; px++) {
+      const sx = Math.min(frame.width - 1, Math.floor((px * frame.width) / drawW));
       const sIdx = (sy * frame.width + sx) * 4;
       const a = frame.data[sIdx + 3];
       if (a === 0) continue;
+
+      const dstX = originX + px + rowShiftX;
+      if (dstX < 0 || dstX >= CELL_WIDTH) continue;
 
       let r = frame.data[sIdx];
       let g = frame.data[sIdx + 1];
@@ -354,12 +244,12 @@ function blitArticulatedFrame(opts: ArticulatedBlitOptions): SpriteBounds {
 
       if (dimFactor !== undefined) {
         const lum = 0.3 * r + 0.59 * g + 0.11 * b;
-        r = Math.round((r * 0.58 + lum * 0.42) * dimFactor);
-        g = Math.round((g * 0.58 + lum * 0.42) * dimFactor);
-        b = Math.round((b * 0.72 + lum * 0.28) * Math.min(1, dimFactor + 0.08));
+        r = Math.round((r * 0.62 + lum * 0.38) * dimFactor);
+        g = Math.round((g * 0.62 + lum * 0.38) * dimFactor);
+        b = Math.round((b * 0.72 + lum * 0.28) * Math.min(1, dimFactor + 0.06));
       }
 
-      const dIdx = ((cellOriginY + dstY) * ATLAS_WIDTH + (cellOriginX + dstX)) * 4;
+      const dIdx = ((cellOriginY + dstY) * atlasWidth + (cellOriginX + dstX)) * 4;
       atlas[dIdx] = r;
       atlas[dIdx + 1] = g;
       atlas[dIdx + 2] = b;
@@ -372,13 +262,10 @@ function blitArticulatedFrame(opts: ArticulatedBlitOptions): SpriteBounds {
     bottomY: originY + drawH,
     leftX: originX + minShear,
     rightX: originX + drawW + maxShear,
-    centerX: originX + Math.floor(drawW / 2),
-    height: drawH,
-    width: drawW,
   };
 }
 
-// --- Crisp 4px-grid Pixel-Art Props & Facial Overlays ---
+// --- Crisp 4px-grid Pixel-Art Props (matching bobbin/draw.py ink & palette craft) ---
 
 const DUST_SMALL = [
   '.OO.',
@@ -491,150 +378,144 @@ const BANG_MARK = [
 const QUESTION_PROP = [
   '.OOOOO.',
   'OQQQQQO',
-  'OQO.OQQ',
-  '.OO.OQQ',
+  'OOO.QQO',
   '..OQQO.',
-  '..O..O.',
   '..OQQO.',
-  '...OO..',
+  '..OOOO.',
+  '..OQQO.',
+  '..OOOO.',
 ];
 
-const TEAR_STREAM_A = [
-  '.O.',
-  'OHO',
-  'OBO',
-  'OBO',
-  '.O.',
-];
-
-const TEAR_STREAM_B = [
-  '.O.',
-  'OBO',
-  'OHO',
-  'OBO',
-  'OBO',
-  '.O.',
-];
-
-/** Big golden magnifying glass with a peering magnified eye inside (matching Bobbin's review) */
-function drawMagnifierWithEye(
+/**
+ * Draws a crisp pixel-art mini Codex laptop in the bottom-front foreground
+ * with animated typing green code lines on the screen.
+ */
+function drawMiniCodexLaptop(
   atlas: Uint8Array,
+  atlasWidth: number,
   row: number,
   col: number,
-  cx: number,
-  cy: number,
-  look: 'left' | 'right',
+  frameIdx: number,
+  accent: Rgb,
 ): void {
-  const pattern =
-    look === 'left'
-      ? [
-          '...OOOOOO...',
-          '..OGGGGGGO..',
-          '.OGWLLLLGGO.',
-          'OGWLOOLLLLGO',
-          'OGLLWOOLLLGO',
-          'OGLLLOOPLLGO',
-          '.OGLLLLLGGO.',
-          '..OGGGGGGO..',
-          '...OOOOOGDO.',
-          '........OGDO',
-          '.........OGO',
-        ]
-      : [
-          '...OOOOOO...',
-          '..OGGGGGGO..',
-          '.OGWLLLLGGO.',
-          'OGLLLLOOLGGO',
-          'OGLLLOOWLLGO',
-          'OGLLLOOLLLGO',
-          '.OGLLLLLGGO.',
-          '..OGGGGGGO..',
-          '.ODGOOOOO...',
-          'ODGO........',
-          'OGO.........',
-        ];
+  // 22x12 logical blocks on 4px grid (88x48 px), centered at bottom foreground
+  const gx0 = 13;
+  const gy0 = 39;
 
-  drawPattern(
+  const lid = [
+    '.OOOOOOOOOOOOOOOOOOOO.',
+    'OSSSSSSSSSSSSSSSSSSSSO',
+    'OSDDDDDDDDDDDDDDDDDDSO',
+    'OSD..................O',
+    'OSD..................O',
+    'OSD..................O',
+    'OSD..................O',
+    'OSDDDDDDDDDDDDDDDDDDSO',
+    'OOOOOOOOOOOOOOOOOOOOOO',
+    'OKKKKKKKKKKKKKKKKKKKKO',
+    '.OOOOOOOOOOOOOOOOOOOO.',
+  ];
+
+  // Fill dark terminal screen first so code lines render cleanly inside
+  for (let y = 3; y <= 6; y++) {
+    for (let x = 3; x <= 20; x++) {
+      putBlock(atlas, atlasWidth, row, col, gx0 + x, gy0 + y, [18, 28, 28], 255, 4);
+    }
+  }
+
+  drawPattern(atlas, atlasWidth, row, col, lid, gx0, gy0, {
+    O: INK,
+    S: [152, 166, 184], // silver aluminum lid bezel
+    D: [40, 50, 62], // inner bezel
+    K: [98, 110, 126], // base deck
+  });
+
+  // Animated scrolling terminal code lines inside the screen
+  const lineLengths = [
+    [6, 10, 4, 8],
+    [9, 6, 11, 5],
+    [12, 8, 6, 10],
+    [7, 13, 9, 4],
+    [10, 5, 12, 8],
+    [8, 11, 7, 12],
+  ][frameIdx % 6];
+
+  for (let ly = 0; ly < 4; ly++) {
+    const len = lineLengths[ly];
+    const lineColor: Rgb = ly === frameIdx % 4 ? accent : [82, 214, 152];
+    for (let lx = 0; lx < len; lx++) {
+      // Small gaps look like real code tokens
+      if (lx === 4 || lx === 9) continue;
+      putBlock(atlas, atlasWidth, row, col, gx0 + 4 + lx, gy0 + 3 + ly, lineColor, 255, 4);
+    }
+  }
+
+  // Tiny blinking cursor pixel & keyboard typing glow
+  const cursorX = gx0 + 4 + Math.min(13, lineLengths[frameIdx % 4] + 1);
+  putBlock(atlas, atlasWidth, row, col, cursorX, gy0 + 3 + (frameIdx % 4), WHITE, 255, 4);
+  putBlock(
     atlas,
+    atlasWidth,
     row,
     col,
-    Math.max(4, Math.min(CELL_WIDTH - 48, cx - 24)),
-    Math.max(4, Math.min(CELL_HEIGHT - 44, cy - 22)),
-    pattern,
-    {
-      O: INK,
-      G: GOLD,
-      D: GOLD_D,
-      L: SKY_LIGHT,
-      W: WHITE,
-      P: SKY,
-    },
+    gx0 + 9 + (frameIdx % 2) * 3,
+    gy0 + 9,
+    accent,
+    255,
+    4,
   );
 }
 
-/** Crisp pixel mini Codex workstation laptop with animated scrolling code lines */
-function drawCodexLaptop(
+/**
+ * Draws a crisp golden pixel-art magnifying glass (echoing Bobbin's review prop)
+ * sweeping smoothly across the front of the Pokémon.
+ */
+function drawMagnifyingGlass(
   atlas: Uint8Array,
+  atlasWidth: number,
   row: number,
   col: number,
-  centerX: number,
-  bottomY: number,
-  frameIndex: number,
-  accent: RGBA,
+  gx0: number,
+  gy0: number,
+  handleRight: boolean,
 ): void {
-  const ox = Math.max(8, Math.min(CELL_WIDTH - 84, centerX - 40));
-  const oy = Math.max(CELL_HEIGHT - 64, bottomY - 48);
-
-  const laptop = [
-    '..OOOOOOOOOOOOOOOO..',
-    '.OBBBBBBBBBBBBBBBBO.',
-    '.OBSSSSSSSSSSSSSSBO.',
-    '.OBS11111111SSSSSBO.',
-    '.OBSSSSSSSSSSSSSSBO.',
-    '.OBS222222SSSSSSSBO.',
-    '.OBSSSSSSSSSSSSSSBO.',
-    '.OBS333333333SSSSBO.',
-    '.OBBBBBBBBBBBBBBBBO.',
-    'OLLLLLLLLLLLLLLLLLLO',
-    'OLKLKLKLKLKLKLKLKLLO',
-    'ODDDDDDDDDDDDDDDDDDO',
-    '.OOOOOOOOOOOOOOOOOO.',
+  const glassRight = [
+    '..OOOOO....',
+    '.OGGGGGO...',
+    'OGLLWLLGO..',
+    'OGLWLLLGO..',
+    'OGLLLLLGO..',
+    'OGLLLLBGO..',
+    '.OGGGGGO...',
+    '..OOOOOH...',
+    '......OHO..',
+    '.......OHO.',
+    '........OO.',
   ];
 
-  const c1 = frameIndex % 2 === 0 ? accent : MINT;
-  const c2 = frameIndex % 3 === 0 ? GOLD : WHITE;
-  const c3 = frameIndex % 2 === 1 ? accent : SKY;
+  const glassLeft = glassRight.map((line) => line.split('').reverse().join(''));
+  const pattern = handleRight ? glassRight : glassLeft;
 
-  const animatedRows = laptop.map((line, r) => {
-    if (r === 3) {
-      const len = 5 + ((frameIndex * 2) % 6);
-      return `.OBS${'1'.repeat(len)}${'S'.repeat(13 - len)}BO.`;
-    }
-    if (r === 5) {
-      const len = 4 + (((frameIndex + 2) * 3) % 7);
-      return `.OBS${'2'.repeat(len)}${'S'.repeat(13 - len)}BO.`;
-    }
-    if (r === 7) {
-      const len = 3 + (((frameIndex + 1) * 2) % 8);
-      return `.OBS${'3'.repeat(len)}${'S'.repeat(13 - len)}BO.`;
-    }
-    return line;
-  });
-
-  drawPattern(atlas, row, col, ox, oy, animatedRows, {
+  drawPattern(atlas, atlasWidth, row, col, pattern, gx0, gy0, {
     O: INK,
-    B: LAPTOP_BODY,
-    S: SCREEN_BG,
-    L: LAPTOP_LIGHT,
-    K: LAPTOP_DARK,
-    D: LAPTOP_DARK,
-    '1': c1,
-    '2': c2,
-    '3': c3,
+    G: [255, 204, 78], // gold rim
+    L: [196, 242, 248, 190], // translucent pale cyan lens
+    B: [132, 216, 232, 200], // lower lens shade
+    W: WHITE, // crisp glass highlight
+    H: [176, 114, 58], // wood handle
   });
 }
 
-export interface StateRenderContext {
+function sampleFrom<T>(arr: T[], count: number): T[] {
+  if (arr.length === 0) throw new Error('Cannot sample from empty frame array');
+  if (arr.length === 1) return Array(count).fill(arr[0]);
+  return Array.from({ length: count }, (_, i) => {
+    const idx = Math.floor((i * arr.length) / count) % arr.length;
+    return arr[idx];
+  });
+}
+
+export interface SynthesizeRowInput {
   atlas: Uint8Array;
   entry: RosterEntry;
   frontLeftFrames: TrimmedFrame[];
@@ -643,510 +524,332 @@ export interface StateRenderContext {
 }
 
 /**
- * Renders a complete Codex animation row with genuine 3-zone articulated posture,
- * leg striding, arm waving, sitting/sleeping, laptop typing, magnifying-glass review,
- * and collapsed teary failed poses — ensuring every state reads unmistakably.
+ * Synthesizes expressive, pixel-crisp animations for a specific Codex Pet state row (0..8).
+ * Only called for states that do NOT have a hand-drawn catalog/sprites/<id>/<state>/*.png folder.
  */
 export function renderSynthesizedStateRow(
   state: CodexPetStateName,
-  ctx: StateRenderContext,
+  input: SynthesizeRowInput,
 ): void {
-  const spec = CODEX_ANIMATION_ROWS.find((r) => r.state === state);
-  if (!spec) throw new Error(`Unknown Codex state: ${state}`);
+  const { atlas, entry, frontLeftFrames, frontRightFrames, scale } = input;
+  const accent = accentRgbForTypes(entry.types);
+  const isFloater = FLOATING_IDS.has(entry.id);
+  const isSleepy = SLEEPY_BUBBLE_IDS.has(entry.id);
+  const isMultiFrame = frontLeftFrames.length > 1;
+  const rest = frontLeftFrames[0];
 
-  const { atlas, entry, frontLeftFrames, frontRightFrames, scale } = ctx;
-  const accent = accentFor(entry);
-  const isFloater = FLOATER_IDS.has(entry.id);
-  const isSleepy = SLEEPY_IDS.has(entry.id);
-
-  switch (state) {
-    case 'idle': {
-      // Planted firmly on the ground (zero vertical jump), subtle breathing & calm head fidget
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const scaleYSeq = [1.0, 1.015, 1.025, 1.015, 0.995, 1.0];
-      const scaleXSeq = [1.0, 0.995, 0.99, 0.995, 1.005, 1.0];
-      const headDxSeq = [0, 0, 2, 2, 0, 0];
-      const headDySeq = [0, 0, 1, 2, 0, 0];
-
-      frames.forEach((frame, col) => {
-        const shadowRx = Math.min(58, Math.max(28, Math.round(frame.width * scale * 0.34)));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          scaleX: scaleXSeq[col],
-          scaleY: scaleYSeq[col],
-          headDx: headDxSeq[col],
-          headDy: headDySeq[col],
-        });
-
-        if (isSleepy && (col === 2 || col === 3)) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            Math.min(CELL_WIDTH - 24, bounds.rightX - 18),
-            Math.max(8, bounds.topY + 12),
-            SLEEP_BUBBLE_SM,
-            { O: INK, B: SKY, W: WHITE },
-          );
-        } else if (!isSleepy && col === 3) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            Math.min(CELL_WIDTH - 24, bounds.rightX - 12),
-            Math.max(6, bounds.topY + 4),
-            SPARK_SMALL,
-            { O: INK, Y: accent, W: WHITE },
-          );
-        }
+  if (state === 'idle') {
+    // Row 0 (6f): Planted & calm (zero vertical bobbing!).
+    // Native animated sprites play their own loop; still sprites do a subtle bottom-anchored breath.
+    const frames = sampleFrom(frontLeftFrames, 6);
+    frames.forEach((f, col) => {
+      const breath = !isMultiFrame && (col === 2 || col === 3);
+      blitTransformedSprite(atlas, ATLAS_WIDTH, 0, col, f, scale, {
+        scaleX: breath ? 1.025 : 1,
+        scaleY: breath ? 0.985 : 1,
+        shadowRadiusX: 46,
       });
-      break;
-    }
 
-    case 'running-right':
-    case 'running-left': {
-      // Genuine horizontal stride cycle: alternating split left/right legs + forward lean (NOT jumping!)
-      const dir = state === 'running-right' ? 1 : -1;
-      const baseFrames = dir === 1 ? frontRightFrames : frontLeftFrames;
-      const frames = sampleFrom(baseFrames, spec.frames);
-
-      // Alternating foot stride: front foot pushes forward, back foot lifts & swings through
-      const leftLegDx = [-10, -4, 4, 10, 10, 4, -4, -10];
-      const leftLegDy = [0, -6, -8, -2, 0, 0, 0, 0];
-      const rightLegDx = [10, 4, -4, -10, -10, -4, 4, 10];
-      const rightLegDy = [0, 0, 0, 0, 0, -6, -8, -2];
-      const torsoBob = isFloater ? [-4, -6, -8, -6, -4, -6, -8, -6] : [0, -2, -3, -1, 0, -2, -3, -1];
-      const armSwingL = [-6, -2, 4, 6, 4, 0, -4, -6];
-      const armSwingR = [6, 2, -4, -6, -4, 0, 4, 6];
-
-      frames.forEach((frame, col) => {
-        const shadowRx = Math.min(54, Math.max(26, Math.round(frame.width * scale * 0.31)));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X + dir * 2, BASE_GROUND_Y, shadowRx, 5);
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          dx: dir * 3,
-          dy: torsoBob[col],
-          scaleX: 1.02,
-          scaleY: 0.96,
-          shearTopPx: dir * (isFloater ? 14 : 11),
-          headDx: dir * 3,
-          leftArmDx: dir * armSwingL[col],
-          leftArmDy: -Math.abs(armSwingL[col]) * 0.5,
-          rightArmDx: dir * armSwingR[col],
-          rightArmDy: -Math.abs(armSwingR[col]) * 0.5,
-          leftLegDx: isFloater ? -dir * 4 : dir * leftLegDx[col],
-          leftLegDy: isFloater ? 0 : leftLegDy[col],
-          rightLegDx: isFloater ? -dir * 4 : dir * rightLegDx[col],
-          rightLegDy: isFloater ? 0 : rightLegDy[col],
-        });
-
-        // Trailing footstep dust puffs or speed wind streaks behind the runner
-        if (isFloater) {
-          const wx = dir === 1 ? Math.max(4, bounds.leftX - 18) : Math.min(CELL_WIDTH - 22, bounds.rightX + 2);
-          const wy = bounds.topY + Math.floor(bounds.height * 0.42) + (col % 2) * 8;
-          for (let i = 0; i < 4; i++) {
-            drawBlock(atlas, spec.row, col, wx + i * P, wy, SKY_LIGHT);
-            drawBlock(atlas, spec.row, col, wx + (i + 1) * P, wy + 12, WHITE);
-          }
-        } else if (col === 0 || col === 3 || col === 4 || col === 7) {
-          const dustX = dir === 1 ? Math.max(6, bounds.leftX - 12) : Math.min(CELL_WIDTH - 34, bounds.rightX - 10);
-          const dustY = BASE_GROUND_Y - (col % 4 === 0 ? 16 : 12);
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            dustX,
-            dustY,
-            col % 4 === 0 ? DUST_BIG : DUST_SMALL,
-            { O: INK, W: DUST_LIGHT, D: DUST_MID },
-          );
-        }
-      });
-      break;
-    }
-
-    case 'waving': {
-      // Planted feet (ZERO jumping!) + raised waving side-arm oscillating + cheerful head sway + heart/note/sparkles
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const swayShear = [-6, 6, -5, 5];
-      const headDxSeq = [-3, 3, -3, 3];
-      const waveArmDy = [-20, -28, -20, -14];
-      const waveArmDx = [4, 10, 6, -2];
-
-      frames.forEach((frame, col) => {
-        const shadowRx = Math.min(58, Math.max(28, Math.round(frame.width * scale * 0.34)));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          scaleX: col % 2 === 1 ? 0.98 : 1.02,
-          scaleY: col % 2 === 1 ? 1.03 : 0.98,
-          shearTopPx: swayShear[col],
-          headDx: headDxSeq[col],
-          headDy: col % 2 === 1 ? -2 : 0,
-          rightArmDx: waveArmDx[col],
-          rightArmDy: waveArmDy[col],
-          leftArmDy: 2,
-        });
-
-        // Cheerful pixel heart / music note / golden sparkles above waving side
-        const propX = Math.min(CELL_WIDTH - 32, bounds.rightX - 14);
-        const propY = Math.max(4, bounds.topY - 6 + (col % 2 === 0 ? 0 : -4));
-        if (col === 0 || col === 2) {
-          drawPattern(atlas, spec.row, col, propX, propY, HEART_PROP, {
-            O: INK,
-            R: HEART_RED,
-            W: WHITE,
-          });
-        } else {
-          drawPattern(atlas, spec.row, col, propX, propY, NOTE_PROP, {
-            O: INK,
-            N: accent,
-            W: WHITE,
-          });
-        }
+      // Subtle species/type ambient detail (never distracting)
+      if (isSleepy && col >= 2 && col <= 4) {
         drawPattern(
           atlas,
-          spec.row,
+          ATLAS_WIDTH,
+          0,
           col,
-          Math.max(6, bounds.leftX - 6),
-          Math.max(8, bounds.topY + 4 + (col % 2) * 6),
-          col % 2 === 0 ? SPARK_BIG : SPARK_SMALL,
-          { O: INK, Y: GOLD, W: WHITE },
+          col === 3 ? SLEEP_BUBBLE_LG : SLEEP_BUBBLE_SM,
+          36,
+          col === 3 ? 11 : 13,
+          { O: INK, B: [158, 224, 255, 220], W: WHITE },
         );
+      } else if (col === 3) {
+        drawPattern(atlas, ATLAS_WIDTH, 0, col, SPARK_SMALL, 39, 6, {
+          O: INK,
+          Y: accent,
+          W: WHITE,
+        });
+      }
+    });
+    return;
+  }
+
+  if (state === 'running-right' || state === 'running-left') {
+    const row = state === 'running-right' ? 1 : 2;
+    const right = state === 'running-right';
+    const frames = sampleFrom(right ? frontRightFrames : frontLeftFrames, 8);
+    const dirSign = right ? 1 : -1;
+
+    // Lively 8-frame waddle/stride (or smooth forward glide for flying/ghost Pokémon)
+    const leanPattern = isFloater
+      ? [4, 5, 6, 5, 4, 5, 6, 5]
+      : [-4, 0, 4, 6, 4, 0, -4, -6];
+    const liftPattern = isFloater
+      ? [-4, -7, -10, -7, -4, -6, -9, -6]
+      : [0, -4, -8, -3, 0, -4, -8, -3];
+
+    frames.forEach((f, col) => {
+      const lift = liftPattern[col];
+      blitTransformedSprite(atlas, ATLAS_WIDTH, row, col, f, scale, {
+        dx: dirSign * (col % 2 === 0 ? 2 : -1),
+        dy: lift,
+        shearTopPx: dirSign * leanPattern[col],
+        scaleY: lift <= -7 ? 1.02 : 0.99,
+        shadowRadiusX: Math.max(28, 44 + lift),
       });
-      break;
-    }
 
-    case 'jumping': {
-      // True 5-stage jump arc (the ONLY state that jumps high!): crouch -> launch -> tucked peak -> descend -> land
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const dySeq = [0, -14, -28, -12, 0];
-      const sxSeq = [1.14, 0.91, 0.97, 0.94, 1.11];
-      const sySeq = [0.78, 1.11, 1.02, 1.06, 0.84];
-      const armUpSeq = [6, -14, -22, -12, 4];
-      const legTuckSeq = [0, 4, -10, -2, 0];
-      const shadowScale = [1.15, 0.78, 0.52, 0.78, 1.12];
+      // Trailing dust puff (for walkers) or crisp horizontal wind streaks (for floaters)
+      const dustX = right ? 2 : 39;
+      if (isFloater) {
+        const streakX = right ? 2 : 37;
+        const offset = (col % 2) * 2;
+        for (let i = 0; i < 6; i++) {
+          putBlock(atlas, ATLAS_WIDTH, row, col, streakX + i, 20 + offset, WHITE, 220, 4);
+          putBlock(atlas, ATLAS_WIDTH, row, col, streakX + i + (right ? 1 : -1), 28 - offset, accent, 200, 4);
+        }
+      } else if (col === 1 || col === 5) {
+        drawPattern(atlas, ATLAS_WIDTH, row, col, DUST_SMALL, dustX + (right ? 3 : 0), 45, {
+          O: INK,
+          W: [242, 236, 224],
+        });
+      } else if (col === 2 || col === 6) {
+        drawPattern(atlas, ATLAS_WIDTH, row, col, DUST_BIG, dustX, 43, {
+          O: INK,
+          W: [244, 240, 232],
+          D: [204, 198, 188],
+        });
+      }
+    });
+    return;
+  }
 
-      frames.forEach((frame, col) => {
-        const baseShadow = Math.min(58, Math.max(28, Math.round(frame.width * scale * 0.34)));
-        drawGroundShadow(
+  if (state === 'waving') {
+    // Row 3 (4f): Joyful greeting / task-complete celebration
+    const frames = sampleFrom(frontLeftFrames, 4);
+    const waveSpecs: SpriteTransformOpts[] = [
+      { scaleX: 1.04, scaleY: 0.95, dy: 0, shearTopPx: -2, shadowRadiusX: 48 },
+      { scaleX: 0.98, scaleY: 1.03, dy: -8, shearTopPx: 5, shadowRadiusX: 40 },
+      { scaleX: 0.97, scaleY: 1.04, dy: -12, shearTopPx: -5, shadowRadiusX: 36 },
+      { scaleX: 1.02, scaleY: 0.98, dy: 0, shearTopPx: 2, shadowRadiusX: 46 },
+    ];
+    frames.forEach((f, col) => {
+      blitTransformedSprite(atlas, ATLAS_WIDTH, 3, col, f, scale, waveSpecs[col]);
+      if (col === 1) {
+        drawPattern(atlas, ATLAS_WIDTH, 3, col, HEART_PROP, 38, 4, {
+          O: INK,
+          R: [255, 102, 146],
+          W: WHITE,
+        });
+        drawPattern(atlas, ATLAS_WIDTH, 3, col, SPARK_SMALL, 4, 10, {
+          O: INK,
+          Y: [255, 224, 92],
+          W: WHITE,
+        });
+      } else if (col === 2) {
+        drawPattern(atlas, ATLAS_WIDTH, 3, col, SPARK_BIG, 38, 2, {
+          O: INK,
+          Y: [255, 224, 92],
+          W: WHITE,
+        });
+        drawPattern(atlas, ATLAS_WIDTH, 3, col, NOTE_PROP, 3, 5, {
+          O: INK,
+          N: accent,
+          W: WHITE,
+        });
+      } else if (col === 3) {
+        drawPattern(atlas, ATLAS_WIDTH, 3, col, SPARK_SMALL, 39, 6, {
+          O: INK,
+          Y: [255, 224, 92],
+          W: WHITE,
+        });
+      }
+    });
+    return;
+  }
+
+  if (state === 'jumping') {
+    // Row 4 (5f): Full anticipation -> launch -> peak -> descend -> soft landing arc
+    const frames = sampleFrom(frontLeftFrames, 5);
+    const jumpSpecs: SpriteTransformOpts[] = [
+      { scaleX: 1.07, scaleY: 0.87, dy: 0, shadowRadiusX: 52 },
+      { scaleX: 0.95, scaleY: 1.06, dy: -14, shadowRadiusX: 38 },
+      { scaleX: 0.98, scaleY: 1.02, dy: -26, shadowRadiusX: 26 },
+      { scaleX: 0.96, scaleY: 1.04, dy: -12, shadowRadiusX: 38 },
+      { scaleX: 1.06, scaleY: 0.91, dy: 0, shadowRadiusX: 50 },
+    ];
+    frames.forEach((f, col) => {
+      blitTransformedSprite(atlas, ATLAS_WIDTH, 4, col, f, scale, jumpSpecs[col]);
+      if (col === 2) {
+        // Peak hangtime lift marks
+        for (let i = 0; i < 4; i++) {
+          putBlock(atlas, ATLAS_WIDTH, 4, col, 3, 28 + i * 2, WHITE, 210, 4);
+          putBlock(atlas, ATLAS_WIDTH, 4, col, 44, 28 + i * 2, WHITE, 210, 4);
+        }
+      } else if (col === 4) {
+        // Landing dust puffs on both sides
+        drawPattern(atlas, ATLAS_WIDTH, 4, col, DUST_SMALL, 3, 46, { O: INK, W: [240, 236, 226] });
+        drawPattern(atlas, ATLAS_WIDTH, 4, col, DUST_SMALL, 41, 46, { O: INK, W: [240, 236, 226] });
+      }
+    });
+    return;
+  }
+
+  if (state === 'failed') {
+    // Row 5 (8f): Shock recoil -> deflated dizzy slump with orbiting stars + storm cloud
+    const frames = sampleFrom(frontLeftFrames, 8);
+    frames.forEach((f, col) => {
+      if (col === 0 || col === 1) {
+        blitTransformedSprite(atlas, ATLAS_WIDTH, 5, col, f, scale, {
+          dx: col === 0 ? -8 : 8,
+          shearTopPx: col === 0 ? -6 : 6,
+          scaleY: 0.96,
+          shadowRadiusX: 46,
+        });
+        drawPattern(atlas, ATLAS_WIDTH, 5, col, BANG_MARK, col === 0 ? 40 : 4, 3, {
+          O: INK,
+          R: [255, 86, 86],
+        });
+      } else {
+        const wobble = col % 2 === 0 ? -2 : 2;
+        blitTransformedSprite(atlas, ATLAS_WIDTH, 5, col, f, scale, {
+          dx: wobble,
+          scaleX: 1.05,
+          scaleY: 0.88,
+          dimFactor: 0.72,
+          shadowRadiusX: 50,
+        });
+
+        // Storm cloud + falling raindrops overhead
+        drawPattern(atlas, ATLAS_WIDTH, 5, col, STORM_CLOUD, 33, 1, {
+          O: INK,
+          C: [122, 134, 152],
+          D: [84, 96, 114],
+        });
+        const dropY = 6 + ((col - 2) % 3) * 3;
+        drawPattern(atlas, ATLAS_WIDTH, 5, col, RAIN_DROP, 37, dropY, {
+          O: INK,
+          B: [96, 198, 255],
+        });
+
+        // Orbiting golden dizzy star sweeping left <-> right above head
+        const starPositions = [8, 15, 23, 29, 23, 15];
+        const sx = starPositions[(col - 2) % starPositions.length];
+        const sy = col % 2 === 0 ? 2 : 4;
+        drawPattern(atlas, ATLAS_WIDTH, 5, col, SPARK_SMALL, sx, sy, {
+          O: INK,
+          Y: [255, 224, 92],
+          W: WHITE,
+        });
+      }
+    });
+    return;
+  }
+
+  if (state === 'waiting') {
+    // Row 6 (6f): Cozy settled nap + rising pixel Zzz (+ expanding sleep bubble for sleepy species)
+    for (let col = 0; col < 6; col++) {
+      const slowBreath = col >= 2 && col <= 4;
+      blitTransformedSprite(atlas, ATLAS_WIDTH, 6, col, rest, scale, {
+        scaleX: slowBreath ? 1.05 : 1.03,
+        scaleY: slowBreath ? 0.90 : 0.92,
+        dimFactor: 0.94,
+        shadowRadiusX: 50,
+      });
+
+      const rise = col;
+      drawPattern(atlas, ATLAS_WIDTH, 6, col, Z_SMALL, 34, Math.max(2, 14 - rise), {
+        O: INK,
+        Z: [164, 226, 255],
+      });
+      if (col >= 2) {
+        drawPattern(atlas, ATLAS_WIDTH, 6, col, Z_BIG, 39, Math.max(1, 8 - Math.floor(rise * 0.7)), {
+          O: INK,
+          Z: WHITE,
+        });
+      }
+      if (isSleepy) {
+        const bigBubble = col >= 2 && col <= 4;
+        drawPattern(
           atlas,
-          spec.row,
+          ATLAS_WIDTH,
+          6,
           col,
-          TARGET_X,
-          BASE_GROUND_Y,
-          Math.round(baseShadow * shadowScale[col]),
-          col === 2 ? 3 : 5,
+          bigBubble ? SLEEP_BUBBLE_LG : SLEEP_BUBBLE_SM,
+          bigBubble ? 24 : 26,
+          bigBubble ? 21 : 23,
+          { O: INK, B: [162, 226, 255, 225], W: WHITE },
         );
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          dy: dySeq[col],
-          scaleX: sxSeq[col],
-          scaleY: sySeq[col],
-          leftArmDx: col === 2 ? -6 : 0,
-          leftArmDy: armUpSeq[col],
-          rightArmDx: col === 2 ? 6 : 0,
-          rightArmDy: armUpSeq[col],
-          leftLegDy: legTuckSeq[col],
-          rightLegDy: legTuckSeq[col],
-        });
-
-        // Upward air-burst lines at peak
-        if (col === 1 || col === 2) {
-          for (let i = 0; i < 3; i++) {
-            drawBlock(atlas, spec.row, col, Math.max(8, bounds.leftX - 8), bounds.bottomY - 6 + i * P, WHITE);
-            drawBlock(atlas, spec.row, col, Math.min(CELL_WIDTH - 12, bounds.rightX + 4), bounds.bottomY - 6 + i * P, WHITE);
-          }
-          if (col === 2) {
-            drawPattern(
-              atlas,
-              spec.row,
-              col,
-              Math.min(CELL_WIDTH - 28, bounds.rightX - 10),
-              Math.max(4, bounds.topY - 4),
-              SPARK_SMALL,
-              { O: INK, Y: GOLD, W: WHITE },
-            );
-          }
-        }
-        // Twin landing dust puffs on impact
-        if (col === 4) {
-          drawPattern(atlas, spec.row, col, Math.max(4, bounds.leftX - 10), BASE_GROUND_Y - 14, DUST_SMALL, {
-            O: INK,
-            W: DUST_LIGHT,
-          });
-          drawPattern(atlas, spec.row, col, Math.min(CELL_WIDTH - 24, bounds.rightX - 6), BASE_GROUND_Y - 14, DUST_SMALL, {
-            O: INK,
-            W: DUST_LIGHT,
-          });
-        }
-      });
-      break;
+      }
     }
+    return;
+  }
 
-    case 'failed': {
-      // Modeled on Anya & Bobbin: shock jolt (!) -> crumple -> collapsed flat on floor with streaming blue tears & storm cloud!
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const dxSeq = [-8, 7, -3, 2, 0, 0, 0, 0];
-      const sxSeq = [0.96, 1.04, 1.1, 1.15, 1.2, 1.21, 1.2, 1.21];
-      const sySeq = [1.02, 0.94, 0.82, 0.74, 0.66, 0.65, 0.66, 0.65];
-      const shearSeq = [-10, 9, -6, -4, -3, -2, -3, -2];
-      const headDropSeq = [-2, 2, 8, 12, 14, 15, 14, 15];
-      const dimSeq = [1.0, 0.92, 0.8, 0.72, 0.68, 0.68, 0.68, 0.68];
-
-      frames.forEach((frame, col) => {
-        const shadowRx = Math.min(64, Math.max(30, Math.round(frame.width * scale * (col >= 3 ? 0.42 : 0.34))));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X + dxSeq[col], BASE_GROUND_Y, shadowRx, 5);
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          dx: dxSeq[col],
-          scaleX: sxSeq[col],
-          scaleY: sySeq[col],
-          shearTopPx: shearSeq[col],
-          headDy: headDropSeq[col],
-          leftArmDy: col >= 2 ? 12 : -4,
-          rightArmDy: col >= 2 ? 12 : -4,
-          dimFactor: dimSeq[col] < 1 ? dimSeq[col] : undefined,
-        });
-
-        if (col <= 1) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            Math.min(CELL_WIDTH - 22, bounds.rightX - 10),
-            Math.max(4, bounds.topY - 6),
-            BANG_MARK,
-            { O: INK, R: HEART_RED },
-          );
-        } else {
-          // Streaming Anya-style animated bright blue pixel tears down both cheeks!
-          const eyeY = bounds.topY + Math.floor(bounds.height * 0.38);
-          const tearOffset = Math.max(18, Math.floor(bounds.width * 0.21));
-          const tearPat = col % 2 === 0 ? TEAR_STREAM_A : TEAR_STREAM_B;
-          drawPattern(atlas, spec.row, col, bounds.centerX - tearOffset, eyeY, tearPat, {
-            O: INK,
-            B: TEAR,
-            H: TEAR_HI,
-          });
-          drawPattern(atlas, spec.row, col, bounds.centerX + tearOffset - 12, eyeY, tearPat, {
-            O: INK,
-            B: TEAR,
-            H: TEAR_HI,
-          });
-
-          // Storm cloud + falling raindrop & orbiting dizzy star overhead
-          const cloudX = Math.min(CELL_WIDTH - 48, bounds.centerX + 4);
-          const cloudY = Math.max(6, bounds.topY - 26);
-          drawPattern(atlas, spec.row, col, cloudX, cloudY, STORM_CLOUD, {
-            O: INK,
-            C: CLOUD,
-            D: CLOUD_D,
-          });
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            cloudX + 16,
-            cloudY + 22 + ((col % 2) * 8),
-            RAIN_DROP,
-            { O: INK, B: SKY },
-          );
-          const starX = Math.max(8, bounds.centerX - 38 + ((col % 3) * 8));
-          const starY = Math.max(6, bounds.topY - 18 + (col % 2) * 6);
-          drawPattern(atlas, spec.row, col, starX, starY, SPARK_SMALL, {
-            O: INK,
-            Y: GOLD,
-            W: WHITE,
-          });
-        }
+  if (state === 'running') {
+    // Row 7 (6f): Focused active work behind an animated mini pixel Codex laptop!
+    const frames = sampleFrom(frontLeftFrames, 6);
+    frames.forEach((f, col) => {
+      const lean = col % 2 === 0 ? -2 : 2;
+      blitTransformedSprite(atlas, ATLAS_WIDTH, 7, col, f, scale, {
+        dy: -4,
+        shearTopPx: lean,
+        scaleX: 0.98,
+        scaleY: 0.97,
+        shadowRadiusX: 48,
       });
-      break;
-    }
+      drawMiniCodexLaptop(atlas, ATLAS_WIDTH, 7, col, col, accent);
 
-    case 'waiting': {
-      // Cozy settled sitting/sleeping posture: squished low, nodding head, slow breathing + rising Zzz & sleep bubble
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const sySeq = [0.82, 0.8, 0.78, 0.78, 0.8, 0.82];
-      const sxSeq = [1.1, 1.12, 1.14, 1.14, 1.12, 1.1];
-      const headNod = [6, 8, 10, 10, 8, 6];
-
-      frames.forEach((frame, col) => {
-        const shadowRx = Math.min(62, Math.max(30, Math.round(frame.width * scale * 0.39)));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          scaleX: sxSeq[col],
-          scaleY: sySeq[col],
-          headDy: headNod[col],
-          leftArmDy: 8,
-          rightArmDy: 8,
+      // Typing energy sparks popping up above the laptop
+      if (col % 2 === 0) {
+        drawPattern(atlas, ATLAS_WIDTH, 7, col, SPARK_SMALL, 39, 7, {
+          O: INK,
+          Y: accent,
+          W: WHITE,
         });
-
-        // Rising z -> Z sleep bubbles
-        if (col >= 1) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            Math.min(CELL_WIDTH - 28, bounds.rightX - 18),
-            Math.max(10, bounds.topY - 8 - col * 3),
-            Z_SMALL,
-            { O: INK, Z: WHITE },
-          );
-        }
-        if (col >= 3) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            Math.min(CELL_WIDTH - 34, bounds.rightX - 6),
-            Math.max(4, bounds.topY - 26 - (col - 3) * 3),
-            Z_BIG,
-            { O: INK, Z: SKY_LIGHT },
-          );
-        }
-        if (isSleepy && col >= 2 && col <= 4) {
-          const big = col === 3;
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            Math.max(8, bounds.centerX - 14),
-            Math.max(10, bounds.topY + Math.floor(bounds.height * 0.24)),
-            big ? SLEEP_BUBBLE_LG : SLEEP_BUBBLE_SM,
-            { O: INK, B: SKY, W: WHITE },
-          );
-        }
-      });
-      break;
-    }
-
-    case 'running': {
-      // Actively coding/working hunched over a pixel Codex laptop with alternating typing arms & sparks!
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const typingL = [-6, 4, -6, 4, -6, 4];
-      const typingR = [4, -6, 4, -6, 4, -6];
-
-      frames.forEach((frame, col) => {
-        const shadowRx = Math.min(58, Math.max(28, Math.round(frame.width * scale * 0.35)));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          dy: -2,
-          scaleX: 1.02,
-          scaleY: 0.93,
-          headDx: col % 2 === 0 ? -2 : 2,
-          headDy: 5,
-          leftArmDx: 4,
-          leftArmDy: typingL[col],
-          rightArmDx: -4,
-          rightArmDy: typingR[col],
+      } else {
+        drawPattern(atlas, ATLAS_WIDTH, 7, col, SPARK_SMALL, 4, 9, {
+          O: INK,
+          Y: [255, 224, 92],
+          W: WHITE,
         });
+      }
+    });
+    return;
+  }
 
-        drawCodexLaptop(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, col, accent);
-
-        if (col % 2 === 0) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            col === 2 ? Math.max(6, bounds.leftX - 6) : Math.min(CELL_WIDTH - 24, bounds.rightX - 10),
-            Math.max(6, bounds.topY - 2),
-            SPARK_SMALL,
-            { O: INK, Y: accent, W: WHITE },
-          );
-        }
+  if (state === 'review') {
+    // Row 8 (6f): Inspecting with a sweeping golden pixel magnifying glass (left -> right)
+    const sweepSpecs: Array<{
+      right: boolean;
+      shear: number;
+      gx: number;
+      gy: number;
+    }> = [
+      { right: false, shear: -4, gx: 6, gy: 17 },
+      { right: false, shear: -4, gx: 9, gy: 15 },
+      { right: false, shear: -2, gx: 14, gy: 16 },
+      { right: true, shear: 2, gx: 25, gy: 16 },
+      { right: true, shear: 4, gx: 30, gy: 15 },
+      { right: true, shear: 4, gx: 28, gy: 17 },
+    ];
+    sweepSpecs.forEach((sp, col) => {
+      const f = (sp.right ? frontRightFrames : frontLeftFrames)[0];
+      blitTransformedSprite(atlas, ATLAS_WIDTH, 8, col, f, scale, {
+        shearTopPx: sp.shear,
+        shadowRadiusX: 46,
       });
-      break;
-    }
-
-    case 'review': {
-      // Leaning curiously left then right, holding a BIG golden magnifying glass right in front of the face!
-      const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const lookSeq: Array<'left' | 'right'> = ['left', 'left', 'left', 'right', 'right', 'right'];
-      const lensOffsetX = [-26, -24, -14, 14, 26, 20];
-      const headLeanX = [-6, -5, -3, 3, 6, 4];
-
-      frames.forEach((frame, col) => {
-        const look = lookSeq[col];
-        const shadowRx = Math.min(58, Math.max(28, Math.round(frame.width * scale * 0.34)));
-        drawGroundShadow(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
-
-        const bounds = blitArticulatedFrame({
-          atlas,
-          frame,
-          row: spec.row,
-          col,
-          scale,
-          shearTopPx: headLeanX[col],
-          headDx: headLeanX[col],
-          headDy: 2,
-          leftArmDy: look === 'left' ? -14 : 2,
-          rightArmDy: look === 'right' ? -14 : 2,
+      drawMagnifyingGlass(atlas, ATLAS_WIDTH, 8, col, sp.gx, sp.gy, sp.right);
+      if (col === 1 || col === 4) {
+        drawPattern(atlas, ATLAS_WIDTH, 8, col, QUESTION_PROP, sp.right ? 4 : 38, 3, {
+          O: INK,
+          Q: [255, 224, 92],
         });
-
-        // Position magnifying glass right over the Pokémon's face/eye line (like Bobbin!)
-        const lensCx = TARGET_X + lensOffsetX[col];
-        const lensCy = bounds.topY + Math.floor(bounds.height * 0.36);
-        drawMagnifierWithEye(atlas, spec.row, col, lensCx, lensCy, look);
-
-        if (col === 0 || col === 3 || col === 4) {
-          drawPattern(
-            atlas,
-            spec.row,
-            col,
-            look === 'left'
-              ? Math.min(CELL_WIDTH - 34, bounds.rightX - 8)
-              : Math.max(6, bounds.leftX - 8),
-            Math.max(4, bounds.topY - 8),
-            QUESTION_PROP,
-            { O: INK, Q: GOLD },
-          );
-        }
-      });
-      break;
-    }
+      }
+    });
   }
 }
 
 /**
- * Renders v2 rows 9–10 (16 clockwise pointer look poses starting at 0° = Up / 12 o'clock).
+ * Renders Codex v2's 16 clockwise pointer look poses (rows 9–10, 0° = Up/12 o'clock)
+ * with grounded shadows and subtle pixel-snapped directional lean so every pointer angle responds.
  */
 export function renderSynthesizedLookRows(
   atlas: Uint8Array,
@@ -1156,41 +859,35 @@ export function renderSynthesizedLookRows(
   backFlippedFrames: TrimmedFrame[],
   scale: number,
 ): void {
-  const hasDistinctBack = backFrames !== frontLeftFrames;
+  const fL = frontLeftFrames[0];
+  const fR = frontRightFrames[0];
+  const bL = backFrames[0];
+  const bR = backFlippedFrames[0];
 
-  for (let i = 0; i < 16; i++) {
-    const row = i < 8 ? 9 : 10;
-    const col = i % 8;
-    const angleDeg = i * 22.5;
-    const rad = (angleDeg * Math.PI) / 180;
-    const sinA = Math.sin(rad); // +1 East, -1 West
-    const cosA = Math.cos(rad); // +1 North, -1 South
+  const specs: Array<{ frame: TrimmedFrame; opts: SpriteTransformOpts }> = [
+    // Row 9: 0° N, 22.5° NNE, 45° NE, 67.5° ENE, 90° E, 112.5° ESE, 135° SE, 157.5° SSE
+    { frame: bL, opts: { scaleY: 1.03, dy: -2, shearTopPx: 0, shadowRadiusX: 44 } },
+    { frame: bR, opts: { scaleY: 1.02, dy: -2, shearTopPx: 3, shadowRadiusX: 44 } },
+    { frame: bR, opts: { scaleY: 1.01, dy: -1, shearTopPx: 5, shadowRadiusX: 44 } },
+    { frame: fR, opts: { dx: 3, shearTopPx: 5, shadowRadiusX: 46 } },
+    { frame: fR, opts: { dx: 4, shearTopPx: 4, shadowRadiusX: 46 } },
+    { frame: fR, opts: { dx: 3, shearTopPx: 3, scaleY: 0.99, shadowRadiusX: 46 } },
+    { frame: fR, opts: { dx: 2, shearTopPx: 2, scaleY: 0.97, shadowRadiusX: 46 } },
+    { frame: fR, opts: { dx: 1, shearTopPx: 1, scaleY: 0.96, shadowRadiusX: 46 } },
+    // Row 10: 180° S, 202.5° SSW, 225° SW, 247.5° WSW, 270° W, 292.5° WNW, 315° NW, 337.5° NNW
+    { frame: fL, opts: { dx: 0, shearTopPx: 0, scaleY: 0.96, shadowRadiusX: 46 } },
+    { frame: fL, opts: { dx: -1, shearTopPx: -1, scaleY: 0.96, shadowRadiusX: 46 } },
+    { frame: fL, opts: { dx: -2, shearTopPx: -2, scaleY: 0.97, shadowRadiusX: 46 } },
+    { frame: fL, opts: { dx: -3, shearTopPx: -3, scaleY: 0.99, shadowRadiusX: 46 } },
+    { frame: fL, opts: { dx: -4, shearTopPx: -4, shadowRadiusX: 46 } },
+    { frame: fL, opts: { dx: -3, shearTopPx: -5, shadowRadiusX: 46 } },
+    { frame: bL, opts: { scaleY: 1.01, dy: -1, shearTopPx: -5, shadowRadiusX: 44 } },
+    { frame: bL, opts: { scaleY: 1.02, dy: -2, shearTopPx: -3, shadowRadiusX: 44 } },
+  ];
 
-    let pool: TrimmedFrame[];
-    if (hasDistinctBack && (angleDeg <= 67.5 || angleDeg >= 292.5)) {
-      pool = sinA >= 0 ? backFlippedFrames : backFrames;
-    } else if (sinA > 0.15) {
-      pool = frontRightFrames;
-    } else {
-      pool = frontLeftFrames;
-    }
-
-    const frame = pool[i % pool.length];
-    const shadowRx = Math.min(56, Math.max(26, Math.round(frame.width * scale * 0.33)));
-    drawGroundShadow(atlas, row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
-
-    blitArticulatedFrame({
-      atlas,
-      frame,
-      row,
-      col,
-      scale,
-      dx: Math.round(sinA * 5),
-      scaleY: 1 + cosA * 0.03,
-      scaleX: 1 - cosA * 0.02,
-      shearTopPx: Math.round(sinA * 8),
-      headDx: Math.round(sinA * 5),
-      headDy: Math.round(-cosA * 4),
-    });
-  }
+  specs.forEach((sp, idx) => {
+    const row = idx < 8 ? 9 : 10;
+    const col = idx % 8;
+    blitTransformedSprite(atlas, ATLAS_WIDTH, row, col, sp.frame, scale, sp.opts);
+  });
 }

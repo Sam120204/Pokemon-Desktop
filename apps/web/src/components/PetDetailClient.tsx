@@ -21,17 +21,6 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
   const [pointerAngle, setPointerAngle] = useState<number | null>(null);
   const [walking, setWalking] = useState(false);
   const [walkX, setWalkX] = useState(0);
-  const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
-  const [dragState, setDragState] = useState<CodexPetStateName | null>(null);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-    lastX: number;
-    lastY: number;
-  } | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const variant =
@@ -52,7 +41,6 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
       return;
     }
     setPointerMode(false);
-    setDragPos({ x: 0, y: 0 });
     setState('running-right');
     setWalkX(90);
 
@@ -72,43 +60,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
     return () => window.clearInterval(interval);
   }, [walking]);
 
-  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (pointerMode && version === 2) return;
-    setWalking(false);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: dragPos.x,
-      originY: dragPos.y,
-      lastX: e.clientX,
-      lastY: e.clientY,
-    };
-  }
-
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current && dragRef.current.pointerId === e.pointerId) {
-      const nextX = Math.max(-130, Math.min(130, dragRef.current.originX + (e.clientX - dragRef.current.startX)));
-      const nextY = Math.max(-50, Math.min(40, dragRef.current.originY + (e.clientY - dragRef.current.startY)));
-      const stepX = e.clientX - dragRef.current.lastX;
-      const stepY = e.clientY - dragRef.current.lastY;
-      dragRef.current.lastX = e.clientX;
-      dragRef.current.lastY = e.clientY;
-      setDragPos({ x: nextX, y: nextY });
-
-      if (Math.abs(stepX) > 2 || Math.abs(stepY) > 2) {
-        if (Math.abs(stepY) > Math.abs(stepX) * 1.15) {
-          setDragState('jumping');
-        } else if (stepX > 0) {
-          setDragState('running-right');
-        } else if (stepX < 0) {
-          setDragState('running-left');
-        }
-      }
-      return;
-    }
-
     if (!pointerMode || version !== 2 || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const dx = e.clientX - (rect.left + rect.width / 2);
@@ -121,20 +73,8 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
     setPointerAngle(deg);
   }
 
-  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current && dragRef.current.pointerId === e.pointerId) {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-      dragRef.current = null;
-      setDragState(null);
-    }
-  }
-
-  const activeState = dragState ?? state;
   const pose =
     pointerMode && version === 2 && pointerAngle !== null ? angleToLookPose(pointerAngle) : null;
-  const isMoved = dragPos.x !== 0 || dragPos.y !== 0;
 
   return (
     <div className="container detail-page">
@@ -154,34 +94,18 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
             ref={stageRef}
             className="detail-stage"
             data-surface={surface}
-            style={{
-              cursor: pointerMode && version === 2 ? 'crosshair' : dragState ? 'grabbing' : 'grab',
-              touchAction: 'none',
-            }}
-            onPointerDown={handlePointerDown}
+            style={{ cursor: pointerMode && version === 2 ? 'crosshair' : 'default' }}
             onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-            onPointerLeave={() => {
-              if (!dragRef.current) setPointerAngle(null);
-            }}
+            onPointerLeave={() => setPointerAngle(null)}
           >
-            <div
-              className="walk-mover"
-              style={{
-                transform: walking
-                  ? `translateX(${walkX}px)`
-                  : `translate3d(${dragPos.x}px, ${dragPos.y}px, 0)`,
-                transition: dragState ? 'none' : undefined,
-              }}
-            >
+            <div className="walk-mover" style={{ transform: `translateX(${walkX}px)` }}>
               <SpritePlayer
                 spritesheetUrl={variant.spritesheetUrl}
-                state={activeState}
+                state={state}
                 lookAngleDeg={pointerMode && version === 2 ? pointerAngle : null}
                 width={268}
                 height={291}
-                ariaLabel={`${pet.displayName} ${activeState} animation`}
+                ariaLabel={`${pet.displayName} ${state} animation`}
               />
             </div>
 
@@ -190,9 +114,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
                 ? pose
                   ? `looking ${pose.angleDeg}° (${pose.compass})`
                   : 'move the pointer around the pet'
-                : dragState
-                  ? `dragging · ${dragState}`
-                  : `state: ${state}`}
+                : `state: ${state}`}
             </span>
           </div>
 
@@ -223,16 +145,6 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
                   }}
                 >
                   Follow my pointer
-                </button>
-              ) : null}
-              {isMoved ? (
-                <button
-                  type="button"
-                  id="reset-pet-pos-btn"
-                  className="secondary-btn"
-                  onClick={() => setDragPos({ x: 0, y: 0 })}
-                >
-                  Reset position
                 </button>
               ) : null}
             </div>
