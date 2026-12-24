@@ -2,16 +2,20 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Product goal
+# Pokemon Desktop
 
-A desktop pet: a Pokémon that shows up on the user's screen and keeps them company while they are vibe coding (working with an AI coding agent).
+A desktop pet that shows up on screen and keeps people company while they vibe code with an AI coding agent.
 
-## Current state
+## Commands
+None yet: the app isn't scaffolded. Add install, dev, full check and single-test commands with the scaffold.
 
-Greenfield: there is no application code, build system, or test suite yet, and these decisions have not been made:
+## Read when relevant
+- Product goal and open decisions (framework, OS, when the pet appears, art): docs/PRODUCT.md
 
-- App framework and target operating systems
-- What makes the pet appear (always on, or reacting to coding-agent/editor activity)
-- Where the Pokémon artwork comes from. The repo's MIT license covers its own code, not Nintendo/Game Freak/The Pokémon Company characters or sprites.
+## Gotchas
+- The MIT license covers this repo's code, not Pokémon characters, names, sprites or sounds.
 
-Confirm these with the user rather than assuming them. Once the app is scaffolded, replace this section with the real build, lint, and test commands (including how to run a single test) and the architecture.
+## Code Review Rules
+
+### Art and audio
+- Every added asset must have its source and license recorded in the same change.
