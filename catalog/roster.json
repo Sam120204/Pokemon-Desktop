@@ -1,6 +1,78 @@
 {
   "pets": [
     {
+      "id": "charizard-mega-x",
+      "dexId": 6,
+      "displayName": "Mega Charizard X",
+      "description": "Black-and-blue flame Mega Evolution companion breathing scorching azure fire through heavy builds.",
+      "generation": 1,
+      "types": ["fire", "dragon"],
+      "isShiny": false,
+      "source": "gen5-showdown",
+      "showdownId": "charizard-megax",
+      "scaleOverride": 2
+    },
+    {
+      "id": "lucario-classic",
+      "dexId": 448,
+      "displayName": "Lucario Classic",
+      "description": "Focused Aura Pokémon companion channeling calm precision through code reviews and test suites.",
+      "generation": 4,
+      "types": ["fighting", "steel"],
+      "isShiny": false,
+      "source": "gen5-showdown",
+      "showdownId": "lucario",
+      "scaleOverride": 3
+    },
+    {
+      "id": "greninja",
+      "dexId": 658,
+      "displayName": "Greninja",
+      "description": "Swift shadow-ninja Pokémon companion crouched and ready for rapid refactors and reviews.",
+      "generation": 6,
+      "types": ["water", "dark"],
+      "isShiny": false,
+      "source": "gen5-showdown",
+      "showdownId": "greninja",
+      "scaleOverride": 2
+    },
+    {
+      "id": "ditto",
+      "dexId": 132,
+      "displayName": "Ditto",
+      "description": "Squishy pink-lavender transform Pokémon companion that wobbles cheerfully beside your terminal.",
+      "generation": 1,
+      "types": ["normal"],
+      "isShiny": false,
+      "source": "gen5-showdown",
+      "showdownId": "ditto",
+      "scaleOverride": 4
+    },
+    {
+      "id": "psyduck",
+      "dexId": 54,
+      "displayName": "Psyduck",
+      "description": "Perpetually puzzled water Pokémon companion holding its head while debugging tricky stack traces.",
+      "generation": 1,
+      "types": ["water"],
+      "isShiny": false,
+      "source": "gen5-showdown",
+      "showdownId": "psyduck",
+      "scaleOverride": 4
+    },
+    {
+      "id": "pikachu-classic",
+      "dexId": 25,
+      "displayName": "Pikachu Classic",
+      "description": "Energetic electric mouse Pokémon companion that waves happily and sparks up during active runs.",
+      "generation": 1,
+      "types": ["electric"],
+      "isShiny": false,
+      "source": "gen5-showdown",
+      "showdownId": "pikachu",
+      "scaleOverride": 4
+    },
+    {
       "id": "pikachu",
       "dexId": 25,
       "displayName": "Pikachu",
@@ -331,42 +403,6 @@
       "scaleOverride": 1
     },
     {
-      "id": "psyduck",
-      "dexId": 54,
-      "displayName": "Psyduck",
-      "description": "Perpetually puzzled water Pokémon companion holding its head while debugging tricky stack traces.",
-      "generation": 1,
-      "types": ["water"],
-      "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "psyduck",
-      "scaleOverride": 4
-    },
-    {
-      "id": "ditto",
-      "dexId": 132,
-      "displayName": "Ditto",
-      "description": "Squishy pink-lavender transform Pokémon companion that wobbles cheerfully beside your terminal.",
-      "generation": 1,
-      "types": ["normal"],
-      "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "ditto",
-      "scaleOverride": 4
-    },
-    {
-      "id": "charizard-mega-x",
-      "dexId": 6,
-      "displayName": "Mega Charizard X",
-      "description": "Black-and-blue flame Mega Evolution companion breathing scorching azure fire through heavy builds.",
-      "generation": 1,
-      "types": ["fire", "dragon"],
-      "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "charizard-megax",
-      "scaleOverride": 2
-    },
-    {
       "id": "charizard-mega-y",
       "dexId": 6,
       "displayName": "Mega Charizard Y",
@@ -376,18 +412,6 @@
       "isShiny": false,
       "source": "gen5-showdown",
       "showdownId": "charizard-megay",
-      "scaleOverride": 2
-    },
-    {
-      "id": "greninja",
-      "dexId": 658,
-      "displayName": "Greninja",
-      "description": "Swift shadow-ninja Pokémon companion crouched and ready for rapid refactors and reviews.",
-      "generation": 6,
-      "types": ["water", "dark"],
-      "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "greninja",
       "scaleOverride": 2
     }
   ]

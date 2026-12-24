@@ -2,11 +2,17 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import type { ManifestPetEntry } from '@pokemon-desktop/core';
+import {
+  CODEX_ANIMATION_ROWS,
+  type CodexPetStateName,
+  type ManifestPetEntry,
+} from '@pokemon-desktop/core';
 import { CopyCommandBox } from './CopyCommandBox';
+import { SpritePlayer } from './SpritePlayer';
 
 export function HomeClient({ pets }: { pets: ManifestPetEntry[] }) {
   const [selectedId, setSelectedId] = useState(pets[0]?.id ?? '');
+  const [petState, setPetState] = useState<CodexPetStateName>('idle');
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState('all');
 
@@ -97,13 +103,27 @@ export function HomeClient({ pets }: { pets: ManifestPetEntry[] }) {
 
         {selected ? (
           <aside className="picker" aria-live="polite">
-            <img
-              className="picker-pet"
-              src={selected.previewUrl}
-              alt={selected.displayName}
-              width={192}
-              height={208}
-            />
+            <div className="picker-pet">
+              <SpritePlayer
+                spritesheetUrl={
+                  selected.variants.v2?.spritesheetUrl ?? selected.variants.v1?.spritesheetUrl ?? ''
+                }
+                state={petState}
+                ariaLabel={`${selected.displayName}, ${petState}`}
+              />
+            </div>
+            <div className="state-row" role="group" aria-label="Preview a state">
+              {CODEX_ANIMATION_ROWS.map((row) => (
+                <button
+                  key={row.state}
+                  type="button"
+                  aria-pressed={petState === row.state}
+                  onClick={() => setPetState(row.state)}
+                >
+                  {row.label}
+                </button>
+              ))}
+            </div>
             <div className="picker-heading">
               <h2>{selected.displayName}</h2>
               <span>#{String(selected.dexId).padStart(4, '0')}</span>
@@ -121,7 +141,7 @@ export function HomeClient({ pets }: { pets: ManifestPetEntry[] }) {
               command={`npx pokemon-codex-pet add ${selected.id}`}
             />
             <Link href={`/pets/${selected.id}`} className="primary-btn" id="open-pet">
-              Preview states and download
+              Open pet page
             </Link>
           </aside>
         ) : null}

@@ -7,6 +7,7 @@ import {
   ATLAS_WIDTH,
   CELL_HEIGHT,
   CELL_WIDTH,
+  CODEX_ANIMATION_ROWS,
   V1_ATLAS_HEIGHT,
   V2_ATLAS_HEIGHT,
   inspectWebpHeader,
@@ -18,6 +19,7 @@ import {
   type SpriteContractVersion,
 } from '@pokemon-desktop/core';
 import type { Gen5SpriteAsset } from './sources/gen5.js';
+import type { StatePoses } from './sources/poses.js';
 
 interface TrimmedFrame {
   width: number;
@@ -353,6 +355,8 @@ async function renderQaContactSheet(
 export interface CompileGen5Options {
   /** Decoded-on-demand source art: an animated GIF or a single still PNG */
   asset: Gen5SpriteAsset;
+  /** Per-state artwork; replaces the generated row for each state present */
+  poses?: StatePoses;
   entry: RosterEntry;
   outputPetsDir: string;
   qaOutputDir: string;
@@ -365,7 +369,7 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
   v1Bytes: number;
   v2Bytes: number;
 }> {
-  const { asset, entry, outputPetsDir, qaOutputDir } = opts;
+  const { asset, poses = new Map() as StatePoses, entry, outputPetsDir, qaOutputDir } = opts;
   const publicBase = opts.publicBaseUrlPath ?? '/pets';
 
   const rawFront = await decodeAllFrames(asset.frontBuffer);
@@ -405,8 +409,8 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
     const plant = (row: number, frames: TrimmedFrame[]) =>
       frames.forEach((f, col) => blitTrimmedNearest(atlas, ATLAS_WIDTH, row, col, f, scale));
 
-    // Row 0: idle (6f) — completely still
-    plant(0, Array(6).fill(rest));
+    // Row 0: idle (6f) — the source art's own loop, or a held frame for single stills
+    plant(0, sampleFrom(frontLeftFrames, 6));
 
     // Rows 1–2: walk right / left (8f) — Codex moves the pet horizontally itself
     plant(1, sampleFrom(frontRightFrames, 8));
@@ -464,6 +468,18 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
       ];
       plant(9, lookFrames.slice(0, 8));
       plant(10, lookFrames.slice(8));
+    }
+
+    for (const spec of CODEX_ANIMATION_ROWS) {
+      const cells = poses.get(spec.state);
+      if (!cells) continue;
+      sampleFrom(cells, spec.frames).forEach((cell, col) => {
+        for (let y = 0; y < CELL_HEIGHT; y++) {
+          const src = y * CELL_WIDTH * 4;
+          const dst = ((spec.row * CELL_HEIGHT + y) * ATLAS_WIDTH + col * CELL_WIDTH) * 4;
+          atlas.set(cell.subarray(src, src + CELL_WIDTH * 4), dst);
+        }
+      });
     }
 
     sanitizeTransparentRgba(atlas);
@@ -592,6 +608,8 @@ export async function compileGen5Species(opts: CompileGen5Options): Promise<{
     source: entry.source,
     credits: asset.credits,
     scaleFactor: scale,
+    animated: rawFront.length > 1,
+    posedStates: [...poses.keys()],
     previewUrl: `${publicBase}/${entry.id}/preview.webp`,
     variants: {
       v2: v2Res.variant,

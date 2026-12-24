@@ -48,6 +48,10 @@ export const ManifestPetEntrySchema = z.object({
   scaleFactor: z.number().int().positive().optional(),
   previewUrl: z.string().min(1),
   contactSheetUrl: z.string().min(1).optional(),
+  /** True when the source art is a multi-frame loop rather than one still picture */
+  animated: z.boolean().optional(),
+  /** States that have their own artwork in catalog/sprites/<id>/<state>/ */
+  posedStates: z.array(z.string().min(1)).optional(),
   variants: z
     .object({
       v1: ManifestVariantSchema.optional(),

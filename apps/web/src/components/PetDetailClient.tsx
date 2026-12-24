@@ -272,7 +272,11 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
               States
             </p>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)' }}>
-              Pets hold still in every state. A small symbol shows what Codex is doing.
+              {pet.posedStates?.length
+                ? `${pet.posedStates.length} of 9 states have their own artwork.`
+                : pet.animated
+                  ? 'Every state plays the same loop. A small symbol shows what Codex is doing.'
+                  : 'This pet has one picture, so every state uses it. A small symbol shows what Codex is doing.'}
             </p>
           </div>
           <a

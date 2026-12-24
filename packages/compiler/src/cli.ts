@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -6,12 +7,14 @@ import {
   RosterFileSchema,
   SpeciesOverrideSchema,
   type CatalogManifest,
+  type ManifestPetEntry,
   type SpeciesOverride,
 } from '@pokemon-desktop/core';
 import { compileSpecies } from './composer.js';
 import { compileGen5Species } from './gen5Composer.js';
 import { parseCreditNames } from './parser/animdata.js';
 import { loadBoardSprite } from './sources/board.js';
+import { loadStatePoses } from './sources/poses.js';
 import { Gen5SpriteClient } from './sources/gen5.js';
 import { SpriteCollabClient } from './sources/spritecollab.js';
 
@@ -84,8 +87,9 @@ async function main() {
   const pmdClient = new SpriteCollabClient(pmdCacheDir);
   let creditNames: Map<string, string> | null = null;
 
-  const manifestEntries = [];
-  for (const entry of targets) {
+  const manifestEntries: ManifestPetEntry[] = new Array(targets.length);
+  const compileAt = async (index: number) => {
+    const entry = targets[index];
     const t0 = Date.now();
     let res;
     if (entry.source === 'pmd-collab') {
@@ -108,17 +112,24 @@ async function main() {
           entry.source === 'board'
             ? await loadBoardSprite(boardSpritesDir, entry.id)
             : await gen5Client.fetchSpecies(entry.showdownId ?? entry.id, entry.generation),
+        poses: await loadStatePoses(boardSpritesDir, entry.id),
         entry,
         outputPetsDir,
         qaOutputDir,
       });
     }
     const elapsed = Date.now() - t0;
-    manifestEntries.push(res.manifestEntry);
+    manifestEntries[index] = res.manifestEntry;
     console.log(
       `✓ Compiled ${entry.displayName} (#${String(entry.dexId).padStart(4, '0')}) [${entry.source}] — scale ${res.scaleFactor}x | v1 ${(res.v1Bytes / 1024).toFixed(1)} KB | v2 ${(res.v2Bytes / 1024).toFixed(1)} KB (${elapsed}ms)`,
     );
-  }
+  };
+
+  let next = 0;
+  const worker = async () => {
+    while (next < targets.length) await compileAt(next++);
+  };
+  await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, worker));
 
   const manifest: CatalogManifest = CatalogManifestSchema.parse({
     schemaVersion: 1,

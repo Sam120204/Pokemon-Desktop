@@ -380,6 +380,31 @@ input {
   align-self: center;
 }
 
+.state-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.state-row button {
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.state-row button:hover {
+  border-color: var(--border-strong);
+}
+
+.state-row button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
 .picker-heading {
   display: flex;
   align-items: baseline;
@@ -432,9 +457,22 @@ input {
   }
 
   .picker-pet {
-    width: 116px;
-    height: auto;
     grid-row: 1 / 4;
+  }
+
+  .picker-pet canvas {
+    width: 116px !important;
+    height: auto !important;
+  }
+
+  .state-row {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .picker .cmd-box,
+  .picker .primary-btn {
+    order: 2;
   }
 
   .picker .cmd-box,
