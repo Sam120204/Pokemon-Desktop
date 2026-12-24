@@ -7,7 +7,7 @@ Pixel-art **Pokémon Codex Pets** — a deterministic sprite compiler, cross-pla
 - **Gen 5 pets (7)**: Mega Charizard X, Lucario Classic, Greninja, Ditto, Psyduck, Pikachu Classic and Mega Charizard Y, fetched from Pokémon Showdown at compile time. Idle plays the sprite's own loop.
 - **Board pets (30)**: still sprites committed in `catalog/sprites/`. No download needed.
 
-Every Pokémon without custom per-state artwork automatically gets distinct, crisp pixel-art animations for all nine Codex states (grounded idle, waddle/glide run cycles with dust/wind, cheerful waving, squash-and-stretch jumping, slumped storm-cloud failed, cozy zZz waiting, Codex laptop running, magnifying-glass review, plus 16-angle v2 pointer look poses).
+Every Pokémon without custom per-state artwork automatically gets distinct, crisp pixel-art animations for all nine Codex states (grounded idle, planted left/right walk cycles that keep the original sprite unchanged and face the travel direction, cheerful waving, squash-and-stretch jumping, slumped storm-cloud failed, cozy zZz waiting, Codex laptop running, magnifying-glass review, plus 16-angle v2 pointer look poses).
 
 ### Override any state with custom pose frames
 Add PNG frames, each exactly 192×208 with a transparent background, then recompile:

@@ -273,13 +273,6 @@ const DUST_SMALL = [
   '.OO.',
 ];
 
-const DUST_BIG = [
-  '..OOO..',
-  '.OWWWO.',
-  'OWDDWWO',
-  '.OOOOO.',
-];
-
 const SPARK_BIG = [
   '...O...',
   '..OYO..',
@@ -577,47 +570,20 @@ export function renderSynthesizedStateRow(
     const row = state === 'running-right' ? 1 : 2;
     const right = state === 'running-right';
     const frames = sampleFrom(right ? frontRightFrames : frontLeftFrames, 8);
-    const dirSign = right ? 1 : -1;
-
-    // Lively 8-frame waddle/stride (or smooth forward glide for flying/ghost Pokémon)
-    const leanPattern = isFloater
-      ? [4, 5, 6, 5, 4, 5, 6, 5]
-      : [-4, 0, 4, 6, 4, 0, -4, -6];
-    const liftPattern = isFloater
-      ? [-4, -7, -10, -7, -4, -6, -9, -6]
-      : [0, -4, -8, -3, 0, -4, -8, -3];
+    // Gentle, planted walk cycle in the style of hand-made Codex pets (e.g. "Buba"):
+    // the authentic sprite is drawn unchanged, facing its travel direction, with its own
+    // animation frames (if any) and a small 2-step body bob. No shear, squash, hops or props,
+    // so the Pokémon keeps its original appearance.
+    const bobPattern = isFloater
+      ? [-6, -7, -8, -8, -7, -6, -5, -5]
+      : [0, -2, -3, -2, 0, -2, -3, -2];
 
     frames.forEach((f, col) => {
-      const lift = liftPattern[col];
+      const dy = bobPattern[col];
       blitTransformedSprite(atlas, ATLAS_WIDTH, row, col, f, scale, {
-        dx: dirSign * (col % 2 === 0 ? 2 : -1),
-        dy: lift,
-        shearTopPx: dirSign * leanPattern[col],
-        scaleY: lift <= -7 ? 1.02 : 0.99,
-        shadowRadiusX: Math.max(28, 44 + lift),
+        dy,
+        shadowRadiusX: isFloater ? 38 : dy < -2 ? 44 : 46,
       });
-
-      // Trailing dust puff (for walkers) or crisp horizontal wind streaks (for floaters)
-      const dustX = right ? 2 : 39;
-      if (isFloater) {
-        const streakX = right ? 2 : 37;
-        const offset = (col % 2) * 2;
-        for (let i = 0; i < 6; i++) {
-          putBlock(atlas, ATLAS_WIDTH, row, col, streakX + i, 20 + offset, WHITE, 220, 4);
-          putBlock(atlas, ATLAS_WIDTH, row, col, streakX + i + (right ? 1 : -1), 28 - offset, accent, 200, 4);
-        }
-      } else if (col === 1 || col === 5) {
-        drawPattern(atlas, ATLAS_WIDTH, row, col, DUST_SMALL, dustX + (right ? 3 : 0), 45, {
-          O: INK,
-          W: [242, 236, 224],
-        });
-      } else if (col === 2 || col === 6) {
-        drawPattern(atlas, ATLAS_WIDTH, row, col, DUST_BIG, dustX, 43, {
-          O: INK,
-          W: [244, 240, 232],
-          D: [204, 198, 188],
-        });
-      }
     });
     return;
   }
