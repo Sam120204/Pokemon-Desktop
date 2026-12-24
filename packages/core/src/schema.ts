@@ -37,13 +37,14 @@ export type ManifestVariant = z.infer<typeof ManifestVariantSchema>;
 
 export const ManifestPetEntrySchema = z.object({
   id: z.string().regex(SLUG_REGEX),
-  dexId: z.number().int().positive(),
+  /** Pokédex number; 0 for original pets that have none */
+  dexId: z.number().int().nonnegative(),
   displayName: z.string().min(1),
   description: z.string().min(1),
   generation: z.number().int().min(1).max(9),
   types: z.array(z.string().min(1)).min(1),
   isShiny: z.boolean().default(false),
-  source: z.enum(['board', 'gen5-showdown', 'pmd-collab', 'pokeapi-bw', 'custom']).default('gen5-showdown'),
+  source: z.enum(['original', 'board', 'gen5-showdown', 'pmd-collab', 'pokeapi-bw', 'custom']).default('gen5-showdown'),
   credits: z.array(z.string().min(1)).default([]),
   scaleFactor: z.number().int().positive().optional(),
   previewUrl: z.string().min(1),
@@ -72,13 +73,14 @@ export type CatalogManifest = z.infer<typeof CatalogManifestSchema>;
 
 export const RosterEntrySchema = z.object({
   id: z.string().regex(SLUG_REGEX),
-  dexId: z.number().int().positive(),
+  /** Pokédex number; 0 for original pets that have none */
+  dexId: z.number().int().nonnegative(),
   displayName: z.string().min(1),
   description: z.string().min(1),
   generation: z.number().int().min(1).max(9),
   types: z.array(z.string().min(1)).min(1),
   isShiny: z.boolean().optional().default(false),
-  source: z.enum(['board', 'gen5-showdown', 'pmd-collab']).optional().default('gen5-showdown'),
+  source: z.enum(['original', 'board', 'gen5-showdown', 'pmd-collab']).optional().default('gen5-showdown'),
   showdownId: z.string().min(1).optional(),
   spriteSubpath: z.string().optional(),
   /** True if native front sprite faces right instead of left */

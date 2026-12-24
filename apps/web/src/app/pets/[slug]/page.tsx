@@ -14,7 +14,7 @@ export async function generateMetadata({
   const pet = await loadPetBySlug(slug);
   if (!pet) return { title: 'Pet not found · poképet' };
   return {
-    title: `${pet.displayName} (#${String(pet.dexId).padStart(4, '0')}) · poképet for Codex`,
+    title: `${pet.displayName}${pet.dexId ? ` (#${String(pet.dexId).padStart(4, '0')})` : ''} · poképet for Codex`,
     description: pet.description,
   };
 }

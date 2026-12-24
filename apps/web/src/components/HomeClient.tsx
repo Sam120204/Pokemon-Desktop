@@ -28,7 +28,7 @@ export function HomeClient({ pets }: { pets: ManifestPetEntry[] }) {
         (selectedType === 'all' || p.types.includes(selectedType)) &&
         (!q ||
           p.displayName.toLowerCase().includes(q) ||
-          String(p.dexId).padStart(4, '0').includes(q) ||
+          (p.dexId > 0 && String(p.dexId).padStart(4, '0').includes(q)) ||
           p.types.some((t) => t.includes(q))),
     );
   }, [pets, search, selectedType]);
@@ -126,7 +126,7 @@ export function HomeClient({ pets }: { pets: ManifestPetEntry[] }) {
             </div>
             <div className="picker-heading">
               <h2>{selected.displayName}</h2>
-              <span>#{String(selected.dexId).padStart(4, '0')}</span>
+              {selected.dexId ? <span>#{String(selected.dexId).padStart(4, '0')}</span> : null}
             </div>
             <div className="picker-types">
               {selected.types.map((t) => (

@@ -109,8 +109,8 @@ async function main() {
     } else {
       res = await compileGen5Species({
         asset:
-          entry.source === 'board'
-            ? await loadBoardSprite(boardSpritesDir, entry.id)
+          entry.source === 'board' || entry.source === 'original'
+            ? await loadBoardSprite(boardSpritesDir, entry.id, entry.source)
             : await gen5Client.fetchSpecies(entry.showdownId ?? entry.id, entry.generation),
         poses: await loadStatePoses(boardSpritesDir, entry.id),
         entry,

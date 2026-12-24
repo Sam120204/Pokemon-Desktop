@@ -85,7 +85,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
       <div className="detail-top-grid">
         <article className="showcase-card">
           <p className="eyebrow-mono">
-            id / {pet.id} · #{String(pet.dexId).padStart(4, '0')} · {pet.types.join(' / ')}
+            id / {pet.id} · {pet.dexId ? `#${String(pet.dexId).padStart(4, '0')} · ` : ''}{pet.types.join(' / ')}
           </p>
           <h1 className="detail-title">{pet.displayName}</h1>
           <p className="detail-desc">{pet.description}</p>
@@ -273,7 +273,9 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
             </p>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)' }}>
               {pet.posedStates?.length
-                ? `${pet.posedStates.length} of 9 states have their own artwork.`
+                ? pet.posedStates.length === CODEX_ANIMATION_ROWS.length
+                  ? 'Every state has its own artwork.'
+                  : `${pet.posedStates.length} of ${CODEX_ANIMATION_ROWS.length} states have their own artwork.`
                 : pet.animated
                   ? 'Every state plays the same loop. A small symbol shows what Codex is doing.'
                   : 'This pet has one picture, so every state uses it. A small symbol shows what Codex is doing.'}

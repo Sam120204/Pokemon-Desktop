@@ -9,6 +9,7 @@ Pokémon and Pokémon character names (including Snorlax, Gengar, Pikachu, Psydu
 This project is an **independent, non-commercial fan project** and is not affiliated with, endorsed by, or sponsored by Nintendo, Game Freak, Creatures Inc., The Pokémon Company, Spike Chunsoft, Pokémon Showdown, Smogon, or OpenAI.
 
 ## Sprite Credits
+- **Bobbin (`original`)**: An original character made for this project, unrelated to Pokémon.
 - **Board sprites (`board`)**: Still sprites in `catalog/sprites/`, cut from a sticker-board image supplied by the project owner. The characters remain the property of the rights holders named above.
 - **Gen 5 Animated Pixel Art (`gen5-showdown`)**: Official Gen 1–5 animated Black & White pixel sprites by Game Freak / Creatures Inc. / Nintendo, and Gen 6+ / Mega Evolution BW-style pixel sprites created by the **Smogon Sprite Project**, hosted via [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/).
 - **PMD Overworld Sprites (`pmd-collab`)**: Optional multi-directional sprites via [PMDCollab/SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0 for community contributions; original Explorers of Sky sprites attributed to `CHUNSOFT`).

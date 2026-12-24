@@ -2,7 +2,8 @@
 
 Pixel-art **Pokémon Codex Pets** — a deterministic sprite compiler, cross-platform CLI installer, and gallery website supporting both **Codex Pet v1 (`1536×1872`)** and **Codex Pet v2 (`1536×2288`, 16 clockwise pointer look poses)**.
 
-### Roster (37 pets)
+### Roster (38 pets)
+- **Bobbin (1)**: an original character with its own artwork for all nine states. Edit and rerun `catalog/sprites/bobbin/draw.py` to change it.
 - **Gen 5 pets (7)**: Mega Charizard X, Lucario Classic, Greninja, Ditto, Psyduck, Pikachu Classic and Mega Charizard Y, fetched from Pokémon Showdown at compile time. Idle plays the sprite's own loop.
 - **Board pets (30)**: still sprites committed in `catalog/sprites/`. No download needed.
 
@@ -21,9 +22,9 @@ States: `idle`, `running-right`, `running-left`, `waving`, `jumping`, `failed`, 
 
 ```bash
 pnpm install
-pnpm compile:all     # Compiles & validates all 37 pets (needs access to play.pokemonshowdown.com)
-pnpm compile:board   # Or: only the 30 board pets, fully offline
-pnpm install:pets    # Installs all 37 directly into ~/.codex/pets/ (Codex v2 default)
+pnpm compile:all     # Compiles & validates all 38 pets (needs access to play.pokemonshowdown.com)
+pnpm compile:board   # Or: only Bobbin and the 30 board pets, fully offline
+pnpm install:pets    # Installs all 38 directly into ~/.codex/pets/ (Codex v2 default)
 pnpm doctor:pets     # Verifies every installed pet.json & WebP dimensions
 pnpm dev:web         # Opens the interactive gallery
 ```

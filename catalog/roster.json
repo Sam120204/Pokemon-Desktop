@@ -1,6 +1,17 @@
 {
   "pets": [
     {
+      "id": "bobbin",
+      "dexId": 0,
+      "displayName": "Bobbin",
+      "description": "A little thread spool that knits while Codex works and comes undone when a build fails.",
+      "generation": 1,
+      "types": ["original"],
+      "isShiny": false,
+      "source": "original",
+      "scaleOverride": 1
+    },
+    {
       "id": "charizard-mega-x",
       "dexId": 6,
       "displayName": "Mega Charizard X",

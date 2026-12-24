@@ -145,7 +145,7 @@ export async function runCli(argv: string[]): Promise<number> {
         .filter(Boolean)
         .join('/');
       console.log(
-        `#${String(p.dexId).padStart(4, '0')}  ${p.id.padEnd(14)} ${p.displayName.padEnd(14)} [${formats}]  ${p.types.join(', ')}`,
+        `${p.dexId ? `#${String(p.dexId).padStart(4, '0')}` : '  -  '}  ${p.id.padEnd(14)} ${p.displayName.padEnd(14)} [${formats}]  ${p.types.join(', ')}`,
       );
     }
     return 0;
@@ -170,7 +170,7 @@ export async function runCli(argv: string[]): Promise<number> {
       return 0;
     }
     for (const p of matches) {
-      console.log(`#${String(p.dexId).padStart(4, '0')}  ${p.id.padEnd(14)} ${p.displayName} — ${p.description}`);
+      console.log(`${p.dexId ? `#${String(p.dexId).padStart(4, '0')}` : '  -  '}  ${p.id.padEnd(14)} ${p.displayName} — ${p.description}`);
     }
     return 0;
   }
