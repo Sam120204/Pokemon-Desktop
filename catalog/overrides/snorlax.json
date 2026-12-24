@@ -1,0 +1,65 @@
+{
+  "id": "snorlax",
+  "description": "Sleepy giant Pokémon companion that naps while waiting and wakes up to power through builds.",
+  "scaleOverride": 4,
+  "targetGroundY": 182,
+  "lookSourceAction": "Idle",
+  "states": {
+    "idle": {
+      "picks": [
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Walk", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 1 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Walk", "dirRow": 0, "frame": 2 }
+      ]
+    },
+    "running-right": {
+      "action": "Walk",
+      "dirRow": 2,
+      "frames": [0, 1, 2, 3, 0, 1, 2, 3]
+    },
+    "running-left": {
+      "action": "Walk",
+      "dirRow": 6,
+      "frames": [0, 1, 2, 3, 0, 1, 2, 3]
+    },
+    "waving": {
+      "action": "Idle",
+      "dirRow": 0,
+      "frames": [0, 2, 3, 4]
+    },
+    "jumping": {
+      "action": "Hop",
+      "dirRow": 0,
+      "frames": [0, 2, 4, 7, 9]
+    },
+    "failed": {
+      "action": "Hurt",
+      "dirRow": 0,
+      "frames": [0, 1, 1, 0, 1, 1, 0, 0],
+      "offsetsPx": [[0, 0], [-1, 0], [1, 0], [0, 0], [-1, 0], [1, 0], [0, 0], [0, 0]]
+    },
+    "waiting": {
+      "action": "Sleep",
+      "dirRow": 0,
+      "frames": [0, 0, 0, 1, 1, 1]
+    },
+    "running": {
+      "action": "Charge",
+      "dirRow": 0,
+      "frames": [0, 1, 2, 4, 6, 8]
+    },
+    "review": {
+      "picks": [
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 1, "frame": 0 },
+        { "action": "Idle", "dirRow": 1, "frame": 0 },
+        { "action": "Idle", "dirRow": 0, "frame": 0 },
+        { "action": "Idle", "dirRow": 7, "frame": 0 },
+        { "action": "Idle", "dirRow": 7, "frame": 0 }
+      ]
+    }
+  }
+}

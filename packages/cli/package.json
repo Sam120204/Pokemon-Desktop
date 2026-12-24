@@ -1,0 +1,25 @@
+{
+  "name": "pokemon-codex-pet",
+  "version": "0.1.0",
+  "description": "Install authentic Pokémon Codex Pets (Snorlax, Gengar, Pikachu & more) into ~/.codex/pets/ in one command",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "pokemon-codex-pet": "./dist/bin.js",
+    "pokepet": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@pokemon-desktop/core": "workspace:*"
+  }
+}

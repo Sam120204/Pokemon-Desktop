@@ -1,0 +1,31 @@
+{
+  "pets": [
+    {
+      "id": "snorlax",
+      "dexId": 143,
+      "displayName": "Snorlax",
+      "description": "Sleepy giant Pokémon companion that naps while waiting and wakes up to power through builds.",
+      "generation": 1,
+      "types": ["normal"],
+      "isShiny": false
+    },
+    {
+      "id": "gengar",
+      "dexId": 94,
+      "displayName": "Gengar",
+      "description": "Mischievous shadow Pokémon companion that grins, floats, and haunts long Codex runs.",
+      "generation": 1,
+      "types": ["ghost", "poison"],
+      "isShiny": false
+    },
+    {
+      "id": "pikachu",
+      "dexId": 25,
+      "displayName": "Pikachu",
+      "description": "Energetic electric mouse Pokémon companion that charges up during active coding runs.",
+      "generation": 1,
+      "types": ["electric"],
+      "isShiny": false
+    }
+  ]
+}

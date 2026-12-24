@@ -1,0 +1,21 @@
+{
+  "name": "@pokemon-desktop/compiler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "compile": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@pokemon-desktop/core": "workspace:*",
+    "fast-xml-parser": "^4.5.1",
+    "fflate": "^0.8.2",
+    "sharp": "^0.33.5"
+  }
+}

@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Local caches & compiled bulk sprite outputs (host externally / regenerate with `pnpm compile`)
+.cache/
+.turbo/
+apps/web/public/pets/
+catalog/manifest.json
+catalog/qa/
+*.zip
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.env*.local
