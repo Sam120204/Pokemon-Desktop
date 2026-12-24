@@ -1,23 +1,29 @@
 # Product
 
 ## Who it's for
+
 People who are vibe coding with an AI coding agent.
 
 ## The problem we solve
+
 Open question. The goal so far: a pet that shows up on screen and keeps them company while they work.
 
 ## Principles
-Open question.
+
+- The pet never gets in the way of coding: no stolen focus, no blocked clicks outside its own small window.
 
 ## What we won't build
-Open question.
+
+- Copies of existing characters. The pet is original.
 
 ## How we know it's working
+
 Open question.
 
-## Open decisions
+## Open questions
+
 Ask the owner before building on any of these.
 
-- **Framework and target OS:** Electron on Mac, Windows and Linux is proposed.
-- **When the pet appears:** always on, or reacting to coding-agent activity. Claude Code hooks are proposed for the second.
-- **The character:** an original creature with its own name and look is proposed, because Pokémon characters are not ours to license.
+- **When the pet appears:** today it is there whenever the app runs. Reacting to coding-agent activity through Claude Code hooks is proposed.
+- **Name:** "Pokemon" is a trademark. Pick another name before a public release.
+- **Release:** how people install it, and whether builds are signed.

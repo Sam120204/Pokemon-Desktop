@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:*"
+    />
+    <title>Desktop pet</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <!-- Cursling: an original character drawn for this project. See resources/CREDITS.md. -->
+    <svg
+      id="pet"
+      viewBox="-8 -20 176 176"
+      role="img"
+      aria-label="Cursling, your desktop pet"
+    >
+      <ellipse class="shadow" cx="78" cy="146" rx="38" ry="5" />
+      <g class="body">
+        <g class="tail">
+          <path d="M112 122 Q136 124 134 98" />
+          <rect class="cursor" x="127" y="72" width="14" height="25" rx="3" />
+        </g>
+        <path class="horn" d="M50 50 Q38 48 41 36 Q43 27 33 26 Q43 24 42 14" />
+        <path
+          class="horn"
+          d="M104 50 Q116 48 113 36 Q111 27 121 26 Q111 24 112 14"
+        />
+        <path
+          class="skin"
+          d="M77 36 C108 36 122 66 122 98 C122 130 104 143 77 143 C50 143 32 130 32 98 C32 66 46 36 77 36Z"
+        />
+        <path
+          class="belly"
+          d="M77 98 C96 98 103 111 101 124 C99 137 89 140 77 140 C65 140 55 137 53 124 C51 111 58 98 77 98Z"
+        />
+        <g class="eyes">
+          <ellipse cx="60" cy="76" rx="7" ry="9" />
+          <ellipse cx="94" cy="76" rx="7" ry="9" />
+          <circle cx="62" cy="72" r="2.5" />
+          <circle cx="96" cy="72" r="2.5" />
+        </g>
+        <path class="mouth" d="M70 88 Q77 95 84 88" />
+        <ellipse class="foot" cx="59" cy="142" rx="13" ry="6" />
+        <ellipse class="foot" cx="95" cy="142" rx="13" ry="6" />
+      </g>
+    </svg>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
