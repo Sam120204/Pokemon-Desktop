@@ -8,16 +8,17 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "build": "pnpm -r --filter './packages/*' build && pnpm --filter @pokemon-desktop/web build",
+    "build": "pnpm -r build",
+    "build:packages": "pnpm --filter @pokemon-desktop/core --filter @pokemon-desktop/compiler --filter pokemon-codex-pet build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
-    "compile": "pnpm --filter @pokemon-desktop/compiler compile",
-    "compile:flagship": "pnpm --filter @pokemon-desktop/compiler compile -- --species snorlax,gengar,pikachu",
-    "install:pets": "node packages/cli/dist/bin.js add snorlax gengar pikachu --registry ./catalog/manifest.json --force",
-    "install:pets:v1": "node packages/cli/dist/bin.js add snorlax gengar pikachu --v1 --registry ./catalog/manifest.json --force",
-    "doctor:pets": "node packages/cli/dist/bin.js doctor",
-    "dev:web": "pnpm --filter @pokemon-desktop/web dev"
+    "compile": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
+    "compile:flagship": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile -- --species snorlax,gengar,pikachu",
+    "install:pets": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add snorlax gengar pikachu --registry ./catalog/manifest.json --force",
+    "install:pets:v1": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add snorlax gengar pikachu --v1 --registry ./catalog/manifest.json --force",
+    "doctor:pets": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js doctor",
+    "dev:web": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/web dev"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
