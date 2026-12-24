@@ -19,21 +19,8 @@
       "generation": 1,
       "types": ["fire", "dragon"],
       "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "charizard-megax",
-      "scaleOverride": 2
-    },
-    {
-      "id": "lucario-classic",
-      "dexId": 448,
-      "displayName": "Lucario Classic",
-      "description": "Focused Aura Pokémon companion channeling calm precision through code reviews and test suites.",
-      "generation": 4,
-      "types": ["fighting", "steel"],
-      "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "lucario",
-      "scaleOverride": 3
+      "source": "board",
+      "scaleOverride": 1
     },
     {
       "id": "greninja",
@@ -43,9 +30,8 @@
       "generation": 6,
       "types": ["water", "dark"],
       "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "greninja",
-      "scaleOverride": 2
+      "source": "board",
+      "scaleOverride": 1
     },
     {
       "id": "ditto",
@@ -55,9 +41,8 @@
       "generation": 1,
       "types": ["normal"],
       "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "ditto",
-      "scaleOverride": 4
+      "source": "board",
+      "scaleOverride": 1
     },
     {
       "id": "psyduck",
@@ -67,21 +52,8 @@
       "generation": 1,
       "types": ["water"],
       "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "psyduck",
-      "scaleOverride": 4
-    },
-    {
-      "id": "pikachu-classic",
-      "dexId": 25,
-      "displayName": "Pikachu Classic",
-      "description": "Energetic electric mouse Pokémon companion that waves happily and sparks up during active runs.",
-      "generation": 1,
-      "types": ["electric"],
-      "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "pikachu",
-      "scaleOverride": 4
+      "source": "board",
+      "scaleOverride": 1
     },
     {
       "id": "pikachu",
@@ -421,9 +393,8 @@
       "generation": 1,
       "types": ["fire", "flying"],
       "isShiny": false,
-      "source": "gen5-showdown",
-      "showdownId": "charizard-megay",
-      "scaleOverride": 2
+      "source": "board",
+      "scaleOverride": 1
     }
   ]
 }
