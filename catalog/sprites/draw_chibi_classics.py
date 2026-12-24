@@ -1,4 +1,4 @@
-"""Draws chibi sticker-style Pokémon with full 9-state animations on a 48x52 grid (4x -> 192x208).
+"""Exports nine states per Pokémon on a 48x52 grid (4x -> 192x208).
 
 Species generated:
   - ditto
@@ -275,7 +275,7 @@ def build_ditto():
     idle = [
         draw_ditto_frame(sy=0),
         draw_ditto_frame(sy=1, sx=1),
-        draw_ditto_frame(sy=1, sx=1),
+        draw_ditto_frame(sy=1, sx=2, face_x=1),
         draw_ditto_frame(sy=0, eyes='closed'),
         draw_ditto_frame(sy=-1),
         draw_ditto_frame(sy=0),
@@ -293,17 +293,16 @@ def build_ditto():
             draw_dust(c, 7, 46, big=(i == 4))
             img = c.img
         run_r.append(img)
-    run_l = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in run_r]
     waving = [
         draw_ditto_frame(eyes='happy', mouth='open', wave_arm=(41, 16)),
-        draw_ditto_frame(eyes='happy', mouth='open', wave_arm=(44, 20), sx=1),
+        draw_ditto_frame(eyes='happy', mouth='open', wave_arm=(42, 20), sx=1),
         draw_ditto_frame(eyes='happy', mouth='open', wave_arm=(41, 15)),
         draw_ditto_frame(eyes='happy', mouth='open', wave_arm=(38, 13), sx=-1),
     ]
     jumping = [
         draw_ditto_frame(sy=4, sx=3, eyes='closed', mouth='flat', shadow_rx=16),
         draw_ditto_frame(dy=-5, sy=-2, sx=-2, eyes='open', mouth='open', wave_arm=(40, 17), shadow_rx=11),
-        draw_ditto_frame(dy=-10, sy=-1, sx=0, eyes='happy', mouth='open', wave_arm=(42, 13), shadow_rx=8),
+        draw_ditto_frame(dy=-10, sy=-1, sx=0, eyes='happy', mouth='open', wave_arm=(41, 16), shadow_rx=8),
         draw_ditto_frame(dy=-4, sy=-1, sx=-1, eyes='open', mouth='open', wave_arm=(40, 18), shadow_rx=11),
         draw_ditto_frame(sy=3, sx=2, eyes='happy', mouth='smile', shadow_rx=15),
     ]
@@ -333,220 +332,155 @@ def build_ditto():
     review = [
         draw_ditto_frame(face_x=-2 if x < 24 else 2, eyes='left' if x < 24 else 'right',
                          mouth='flat', magnifier=(x, 28, 'left' if x < 24 else 'right'))
-        for x in (14, 14, 18, 30, 34, 30)
+        for x in (15, 17, 19, 29, 33, 31)
     ]
-    return {
-        'idle': idle, 'running-right': run_r, 'running-left': run_l,
+    return add_accents({
+        'idle': idle, 'running-right': run_r,
         'waving': waving, 'jumping': jumping, 'failed': failed,
         'waiting': waiting, 'running': running, 'review': review,
-    }
+    }, '#fa78b4')
 
 
 # =============================================================================
-# 2. PSYDUCK — chunky golden chibi duck with comical wide eyes, beak & 3 hairs
+# 2. PSYDUCK — separated and re-inked layers from the project's Gen 5 sprite
 # =============================================================================
-def draw_psyduck_frame(dx=0, dy=0, squash=0, face_x=0, eyes='open', mouth='flat',
-                       arms='head', feet=(0, 0), sit=False, laptop=None,
-                       magnifier=None, tears=None, zs=0, shadow_rx=13, psychic=False):
-    YEL = '#ffd447'
-    YEL_L = '#fff099'
-    YEL_D = '#db9c1d'
-    BEAK = '#f7e5be'
-    BEAK_D = '#cfb482'
-
-    c = Canvas()
-    draw_shadow(c.draw(), 24 + dx, shadow_rx, 49)
-
-    top = 11 + dy + squash
-    if sit:
-        top += 4
-
-    # Tail tuft in back
-    c.part(lambda d: d.polygon([(34 + dx, 37 + dy), (41 + dx, 35 + dy), (37 + dx, 42 + dy)], fill=YEL_D))
-
-    # Webbed feet
-    lf_dx, rf_dx = feet
-    if sit:
-        c.part(lambda d: d.ellipse((11 + dx, 43 + dy, 20 + dx, 49 + dy), fill=BEAK))
-        c.part(lambda d: d.ellipse((28 + dx, 43 + dy, 37 + dx, 49 + dy), fill=BEAK))
-    else:
-        lf_lift = 2 if lf_dx > 0 else 0
-        rf_lift = 2 if rf_dx > 0 else 0
-        c.part(lambda d: d.ellipse((14 + dx + lf_dx, 44 + dy - lf_lift, 23 + dx + lf_dx, 49 + dy - lf_lift), fill=BEAK))
-        c.part(lambda d: d.ellipse((25 + dx + rf_dx, 44 + dy - rf_lift, 34 + dx + rf_dx, 49 + dy - rf_lift), fill=BEAK))
-
-    # Plump round duck torso
-    def body(d: ImageDraw.ImageDraw):
-        by0 = top + 14
-        by1 = 46 + dy
-        d.ellipse((11 + dx, by0, 37 + dx, by1), fill=YEL)
-        d.arc((13 + dx, by1 - 9, 35 + dx, by1 - 1), 15, 165, fill=YEL_D, width=3)
-        d.ellipse((15 + dx, by0 + 2, 23 + dx, by0 + 8), fill=YEL_L)
-
-    c.part(body)
-
-    # Big cute chibi duck head + 3 iconic black hairs
-    def head(d: ImageDraw.ImageDraw):
-        d.ellipse((12 + dx, top, 36 + dx, top + 20), fill=YEL)
-        d.ellipse((15 + dx, top + 2, 23 + dx, top + 7), fill=YEL_L)
-        # 3 black top hairs
-        hx = 24 + dx
-        d.line((hx - 2, top, hx - 5, top - 5), fill=INK, width=2)
-        d.line((hx, top, hx, top - 6), fill=INK, width=2)
-        d.line((hx + 2, top, hx + 5, top - 5), fill=INK, width=2)
-
-    c.part(head)
-
-    # Arms / flippers
-    if arms == 'head':
-        # Iconic Psyduck holding its head!
-        c.part(lambda d: d.ellipse((7 + dx, top + 8, 16 + dx, top + 17), fill=YEL))
-        c.part(lambda d: d.ellipse((32 + dx, top + 8, 41 + dx, top + 17), fill=YEL))
-    elif arms == 'wave_hi':
-        c.part(lambda d: d.ellipse((8 + dx, top + 18, 15 + dx, top + 27), fill=YEL))
-        c.part(lambda d: d.ellipse((34 + dx, top + 3, 43 + dx, top + 14), fill=YEL))
-    elif arms == 'wave_mid':
-        c.part(lambda d: d.ellipse((8 + dx, top + 18, 15 + dx, top + 27), fill=YEL))
-        c.part(lambda d: d.ellipse((36 + dx, top + 6, 45 + dx, top + 16), fill=YEL))
-    elif arms == 'up':
-        c.part(lambda d: d.ellipse((6 + dx, top + 4, 15 + dx, top + 14), fill=YEL))
-        c.part(lambda d: d.ellipse((33 + dx, top + 4, 42 + dx, top + 14), fill=YEL))
-    elif arms == 'run':
-        c.part(lambda d: d.ellipse((6 + dx, top + 17, 15 + dx, top + 25), fill=YEL))
-        c.part(lambda d: d.ellipse((34 + dx, top + 15, 43 + dx, top + 23), fill=YEL))
-    elif arms == 'down':
-        c.part(lambda d: d.ellipse((8 + dx, top + 20, 15 + dx, top + 30), fill=YEL))
-        c.part(lambda d: d.ellipse((33 + dx, top + 20, 40 + dx, top + 30), fill=YEL))
-    elif arms == 'front':
-        c.part(lambda d: d.ellipse((12 + dx, top + 21, 19 + dx, top + 28), fill=YEL))
-        c.part(lambda d: d.ellipse((29 + dx, top + 21, 36 + dx, top + 28), fill=YEL))
-
-    # Big wide cream bill
-    bx = 24 + dx + face_x
-    by = top + 12
-
-    def bill(d: ImageDraw.ImageDraw):
-        d.ellipse((bx - 7, by, bx + 7, by + 7), fill=BEAK)
-        d.arc((bx - 6, by + 2, bx + 6, by + 6), 15, 165, fill=BEAK_D, width=1)
-        # Nostrils
-        d.point([(bx - 2, by + 2), (bx + 2, by + 2)], fill=INK)
-        if mouth == 'open':
-            d.ellipse((bx - 3, by + 4, bx + 3, by + 7), fill='#c4495c')
-
-    c.part(bill)
-
-    # Big expressive white Psyduck eyes with tiny puzzled pupils!
-    d = c.draw()
-    ey = top + 6
-    lx, rx = 19 + dx + face_x, 29 + dx + face_x
-    for ex in (lx, rx):
-        if eyes in ('open', 'left', 'right', 'focused'):
-            d.ellipse((ex - 3, ey - 1, ex + 3, ey + 5), fill=WHITE, outline=INK)
-            px = ex + (-1 if eyes == 'left' else (1 if eyes == 'right' else 0))
-            d.rectangle((px, ey + 1, px + 1, ey + 2), fill=INK)
-            if eyes == 'focused':
-                d.line((ex - 3, ey, ex + 3, ey), fill=INK)
-        elif eyes == 'closed':
-            d.ellipse((ex - 3, ey - 1, ex + 3, ey + 5), fill=YEL, outline=INK)
-            d.line((ex - 2, ey + 2, ex + 2, ey + 2), fill=INK)
-        elif eyes == 'happy':
-            d.point([(ex - 2, ey + 3), (ex - 1, ey + 2), (ex, ey + 1), (ex + 1, ey + 2), (ex + 2, ey + 3)], fill=INK)
-        elif eyes == 'cross':
-            d.ellipse((ex - 3, ey - 1, ex + 3, ey + 5), fill=WHITE, outline=INK)
-            d.line((ex - 1, ey + 1, ex + 1, ey + 3), fill=INK)
-            d.line((ex - 1, ey + 3, ex + 1, ey + 1), fill=INK)
-        elif eyes == 'teary':
-            d.ellipse((ex - 3, ey - 1, ex + 3, ey + 5), fill=WHITE, outline=INK)
-            d.line((ex - 2, ey + 1, ex + 2, ey + 1), fill=INK)
-            d.point((ex, ey + 2), fill=INK)
-
-    if tears is not None:
-        draw_tears(d, lx, rx, ey + 3, tears)
-    if psychic:
-        # Psyduck headache aura rings!
-        d.arc((5 + dx, top - 4, 15 + dx, top + 6), 120, 240, fill='#73e4ff', width=1)
-        d.arc((33 + dx, top - 4, 43 + dx, top + 6), 300, 60, fill='#73e4ff', width=1)
-    if laptop is not None:
-        draw_laptop(c, 15, 36, laptop, accent='#56d9ff')
-    if magnifier is not None:
-        draw_magnifier(c, *magnifier)
-    if zs >= 1:
-        draw_zed(c, 37, 17, big=False)
-    if zs >= 2:
-        draw_zed(c, 40, 7, big=True)
-    return c.img
-
-
 def build_psyduck():
-    idle = [
-        draw_psyduck_frame(arms='head', squash=0),
-        draw_psyduck_frame(arms='head', squash=1),
-        draw_psyduck_frame(arms='head', squash=1),
-        draw_psyduck_frame(arms='head', squash=0, eyes='closed'),
-        draw_psyduck_frame(arms='head', squash=0, face_x=1),
-        draw_psyduck_frame(arms='head', squash=0),
-    ]
-    run_r = []
-    stride = [(-3, 3), (-1, 2), (2, -1), (3, -3), (2, -2), (0, 1), (-2, 3), (-3, 2)]
-    for i, (lf, rf) in enumerate(stride):
-        img = draw_psyduck_frame(dx=1, dy=-1 if i % 4 in (1, 2) else 0, face_x=2, eyes='right',
-                                 mouth='open' if i % 4 == 2 else 'flat', arms='run', feet=(lf, rf))
-        if i in (0, 4):
-            c = Canvas()
-            c.img = img
-            draw_dust(c, 7, 46, big=(i == 4))
-            img = c.img
-        run_r.append(img)
-    run_l = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in run_r]
-    waving = [
-        draw_psyduck_frame(eyes='happy', mouth='open', arms='wave_hi'),
-        draw_psyduck_frame(eyes='happy', mouth='open', arms='wave_mid', squash=1),
-        draw_psyduck_frame(eyes='happy', mouth='open', arms='wave_hi'),
-        draw_psyduck_frame(eyes='open', mouth='open', arms='wave_mid'),
-    ]
-    jumping = [
-        draw_psyduck_frame(squash=3, eyes='closed', arms='down', shadow_rx=15),
-        draw_psyduck_frame(dy=-5, eyes='open', mouth='open', arms='up', shadow_rx=11),
-        draw_psyduck_frame(dy=-9, eyes='happy', mouth='open', arms='up', feet=(-2, 2), shadow_rx=8),
-        draw_psyduck_frame(dy=-4, eyes='open', mouth='open', arms='up', shadow_rx=11),
-        draw_psyduck_frame(squash=2, eyes='happy', arms='head', shadow_rx=14),
-    ]
-    failed = [
-        draw_psyduck_frame(dx=-2, arms='head', eyes='open', psychic=True),
-        draw_psyduck_frame(dx=2, arms='head', eyes='cross', psychic=True),
-        draw_psyduck_frame(sit=True, arms='head', eyes='teary', tears=0, psychic=True),
-        draw_psyduck_frame(sit=True, arms='head', eyes='cross', tears=1, psychic=True),
-        draw_psyduck_frame(sit=True, squash=1, arms='down', eyes='teary', tears=4),
-        draw_psyduck_frame(sit=True, squash=1, arms='down', eyes='cross', tears=5),
-        draw_psyduck_frame(sit=True, squash=1, arms='down', eyes='teary', tears=4),
-        draw_psyduck_frame(sit=True, squash=1, arms='down', eyes='cross', tears=5),
-    ]
-    waiting = [
-        draw_psyduck_frame(sit=True, eyes='closed', arms='front', zs=0),
-        draw_psyduck_frame(sit=True, squash=1, eyes='closed', arms='front', zs=1),
-        draw_psyduck_frame(sit=True, squash=1, eyes='closed', arms='front', zs=1),
-        draw_psyduck_frame(sit=True, eyes='closed', arms='front', zs=2),
-        draw_psyduck_frame(sit=True, eyes='closed', arms='front', zs=2),
-        draw_psyduck_frame(sit=True, squash=1, eyes='closed', arms='front', zs=1),
-    ]
-    running = [
-        draw_psyduck_frame(squash=1, face_x=-1 if i % 2 else 1, eyes='focused',
-                           arms='front', laptop=i)
-        for i in range(6)
-    ]
-    review = [
-        draw_psyduck_frame(face_x=-2 if x < 24 else 2, eyes='left' if x < 24 else 'right',
-                           arms='down', magnifier=(x, 22, 'left' if x < 24 else 'right'))
-        for x in (14, 14, 18, 30, 34, 30)
-    ]
-    return {
-        'idle': idle, 'running-right': run_r, 'running-left': run_l,
-        'waving': waving, 'jumping': jumping, 'failed': failed,
-        'waiting': waiting, 'running': running, 'review': review,
-    }
+    layers = Image.open(OUT / 'psyduck/layers.png').convert('RGBA')
+    head = layers.crop((0, 0, 32, 28))
+    body = layers.crop((40, 0, 80, 44))
+    left = layers.crop((0, 40, 16, 46))
+    right = layers.crop((20, 40, 36, 46))
+    yellow, shade, light = '#ffda41', '#f59a2d', '#fff197'
+
+    def pose(state, i):
+        c = Canvas()
+        wave = state == 'waving'
+        dash = state == 'running-left'
+        hop = state == 'jumping'
+        sleep = state == 'waiting'
+        hurt = state == 'failed'
+        work = state == 'running'
+        review = state == 'review'
+        blink = state == 'idle' and i == 3
+        peak = hop and i == 2
+        lift = [0, 3, 7, 4, 0][i] if hop else [0, 1, 2, 1][i % 4] if dash else 0
+        sit = 4 if sleep or (hurt and i >= 2) else 0
+        x = 5 + ([-2, 2, -1, 1, 0, 0, 1, 0][i] if hurt else 0)
+        y = 4 - lift + sit
+        nod = {
+            'idle': [0, -1, -1, 0, 1, 0], 'waiting': [2, 3, 3, 2, 1, 1],
+            'jumping': [3, 0, 0, 0, 2], 'running': [1, 2, 1, 2, 1, 2],
+            'failed': [0, 1, 1, 2, 2, 3, 3, 2], 'waving': [0, -1, 0, 1],
+            'review': [1, 0, -1, 0, 1, 2],
+        }
+        hx = x + (-2 if dash else [-1, -2, -1, 0, 1, 0][i] if review else 0)
+        hy = max(0, y + (nod[state][i] if state in nod else 0))
+        draw_shadow(c.draw(), rx=13 - lift)
+        if dash:
+            c.draw().line((35, 28+i%3, 45, 28+i%3), fill='#7bdfff')
+        # Independently planted webbed feet. The far foot passes behind the belly.
+        step = [-4, -3, 0, 3, 4, 3, 0, -3][i] if dash else -2 if peak else 0
+        step = round(step * 0.65) if dash else step
+        ly = [0, 0, -1, -2, -3, -3, -2, 0][i] if dash else 0
+        ry = [-3, -3, -2, 0, 0, 0, -1, -2][i] if dash else 0
+        if not sit:
+            # Two feet share a continuous attachment at the base of the body.
+            c.draw().line((x+10+step, 45-lift+ly, x+15, 43-lift), fill='#db9850', width=3)
+            c.draw().line((x+25-step, 46-lift+ry, x+21, 43-lift), fill='#db9850', width=3)
+            c.img.alpha_composite(left, (x + step, 44 - lift + ly))
+            c.img.alpha_composite(right, (x + 20 - step, 44 - lift + ry))
+        c.img.alpha_composite(body, (x, y))
+        if sit:
+            c.img.alpha_composite(left, (x - 1, 44))
+            c.img.alpha_composite(right, (x + 18, 44))
+
+        face = head.copy()
+        f = ImageDraw.Draw(face)
+        if blink or sleep or wave or (hop and i in (0, 2, 4)) or (hurt and i > 0):
+            for ex, ey in ((11, 13), (22, 14)):
+                f.rectangle((ex-3, ey-2, ex+3, ey+3), fill=yellow)
+                if ex == 11:
+                    f.line([(8, 11), (8, 15), (10, 17), (12, 17)], fill=shade)
+                if hurt:
+                    f.line((ex-2, ey-1, ex+2, ey+3), fill=INK)
+                    f.line((ex+2, ey-1, ex-2, ey+3), fill=INK)
+                else:
+                    bend = 1 if sleep or blink else -1
+                    f.line([(ex-2, ey+1), (ex-1, ey+1+bend), (ex+1, ey+1+bend),
+                            (ex+2, ey+1)], fill=INK)
+        elif work or review or dash:
+            for ex, ey in ((11, 13), (22, 14)):
+                f.line((ex, ey, ex, ey+1), fill='white')
+                px = ex - 1 if dash or review else ex + (i // 2) - 1
+                f.line((px, ey+1, px, ey+2), fill=INK)
+        c.img.alpha_composite(face, (hx, hy))
+
+        # Shoulder stays attached while the hand follows a different arc for each action.
+        def arm(d):
+            ax, ay = x + 29, y + 24
+            tx, ty = hx + 28, hy + 13
+            if wave:
+                tx, ty = [(39, 22), (36, 14), (42, 16), (39, 14)][i]
+            elif work:
+                tx, ty = 36, 37 + i % 2 * 2
+            elif review:
+                tx, ty = hx + 28, hy + 24
+            elif sleep:
+                tx, ty = 27, 41
+            elif dash:
+                tx, ty = x + 34, y + 28 + ly - ry
+            elif hop:
+                tx, ty = (41, 16) if i in (1, 2, 3) else (37, 35)
+            d.line((ax, ay, tx, ty), fill=yellow, width=7)
+            for a, b in ((ax, ay), (tx, ty)):
+                d.ellipse((a-3, b-3, a+3, b+3), fill=yellow)
+            if ty < ay:
+                d.arc((ax-3, ay-4, ax+3, ay+3), 0, 150, fill=shade, width=2)
+            else:
+                d.arc((tx-3, ty-3, tx+3, ty+3), 0, 150, fill=shade, width=2)
+            if ty < ay:
+                for k in (-2, 0, 2):
+                    d.line((tx+k, ty-1, tx+k, ty-3-(k == 0)), fill=yellow)
+                d.line((tx-2, ty-1, tx-2, ty+1), fill=light)
+        c.part(arm)
+        if wave:
+            sx, sy = 6, [13, 9, 6, 4][i]
+            c.part(lambda d: d.polygon([(sx-3, sy), (sx-2, sy-2), (sx, sy-1),
+                                        (sx+2, sy-2), (sx+3, sy), (sx, sy+3)], fill='#ff6080'))
+        if dash:
+            draw_dust(c, 41 - (i % 4), 47 - i % 4, i % 4 == 1)
+
+        if hop and i == 4:
+            draw_dust(c, 5, 46)
+            draw_dust(c, 43, 46)
+        if hurt:
+            if i > 1:
+                draw_tears(c.draw(), hx+11, hx+22, hy+15, i)
+            for a in (0, 1):
+                sx = [8, 13, 21, 30, 38, 31, 22, 14][(i + a*4) % 8]
+                sy = [10, 6, 4, 6, 10, 11, 12, 11][(i + a*4) % 8]
+                c.part(lambda d: d.polygon([(sx, sy-2), (sx+1, sy), (sx+2, sy),
+                                           (sx, sy+2), (sx-2, sy), (sx-1, sy)], fill='#64e4ff'))
+        if sleep:
+            draw_zed(c, 36+i, 15-i*2, i > 2)
+            if i >= 3:
+                draw_zed(c, 36, 20-i)
+        if work:
+            draw_laptop(c, 13, 36, i, '#54e2ff')
+        if review:
+            draw_magnifier(c, hx + [20, 21, 22, 23, 23, 21][i], hy+15, 'left')
+        return c.img
+
+    states = {state: [pose(state, i) for i in range(count)] for state, count in
+              [('idle', 6), ('running-left', 8), ('waving', 4), ('jumping', 5),
+               ('failed', 8), ('waiting', 6), ('running', 6), ('review', 6)]}
+    states['running-right'] = [im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                               for im in states['running-left']]
+    return states
 
 
 # =============================================================================
+
 # 3. GRENINJA — chunky chibi ninja frog (matches board Lucario & Froakie!)
 # =============================================================================
 def draw_greninja_frame(dx=0, dy=0, squash=0, face_x=0, eyes='open', arms='ninja',
@@ -564,7 +498,7 @@ def draw_greninja_frame(dx=0, dy=0, squash=0, face_x=0, eyes='open', arms='ninja
     c = Canvas()
     draw_shadow(c.draw(), 24 + dx, shadow_rx, 49)
 
-    top = 10 + dy + squash
+    top = max(7, 10 + dy + squash)
     if sit:
         top += 5
 
@@ -628,16 +562,16 @@ def draw_greninja_frame(dx=0, dy=0, squash=0, face_x=0, eyes='open', arms='ninja
         c.part(lambda d: (d.line((33 + dx, top + 24, 38 + dx, top + 28), fill=NAVY, width=3),
                           d.ellipse((36 + dx, top + 26, 40 + dx, top + 30), fill=CREAM)))
     elif arms == 'down':
-        c.part(lambda d: (d.line((15 + dx, top + 24, 11 + dx, top + 34), fill=NAVY, width=3),
-                          d.ellipse((9 + dx, top + 32, 13 + dx, top + 36), fill=CREAM)))
-        c.part(lambda d: (d.line((33 + dx, top + 24, 37 + dx, top + 34), fill=NAVY, width=3),
-                          d.ellipse((35 + dx, top + 32, 39 + dx, top + 36), fill=CREAM)))
+        c.part(lambda d: (d.line((15 + dx, top + 24, 11 + dx, top + 30), fill=NAVY, width=3),
+                          d.ellipse((9 + dx, top + 28, 13 + dx, top + 32), fill=CREAM)))
+        c.part(lambda d: (d.line((33 + dx, top + 24, 37 + dx, top + 30), fill=NAVY, width=3),
+                          d.ellipse((35 + dx, top + 28, 39 + dx, top + 32), fill=CREAM)))
 
     # Chibi Greninja head: navy dome + iconic side ear-fins + center fin!
     def head(d: ImageDraw.ImageDraw):
         # Side swept fins
         d.polygon([(14 + dx, top + 7), (4 + dx, top + 2), (8 + dx, top + 14), (15 + dx, top + 14)], fill=NAVY)
-        d.polygon([(34 + dx, top + 7), (44 + dx, top + 2), (40 + dx, top + 14), (33 + dx, top + 14)], fill=NAVY)
+        d.polygon([(34 + dx, top + 7), (43 + dx, top + 2), (40 + dx, top + 14), (33 + dx, top + 14)], fill=NAVY)
         # Cream ear-fin stripes
         d.line((12 + dx, top + 9, 7 + dx, top + 6), fill=CREAM, width=2)
         d.line((36 + dx, top + 9, 41 + dx, top + 6), fill=CREAM, width=2)
@@ -711,7 +645,7 @@ def build_greninja():
     idle = [
         draw_greninja_frame(squash=0, scarf_trail=0),
         draw_greninja_frame(squash=1, scarf_trail=1),
-        draw_greninja_frame(squash=1, scarf_trail=1),
+        draw_greninja_frame(squash=1, face_x=1, scarf_trail=0),
         draw_greninja_frame(squash=0, eyes='closed', scarf_trail=0),
         draw_greninja_frame(squash=0, scarf_trail=1),
         draw_greninja_frame(squash=0, scarf_trail=0),
@@ -719,7 +653,7 @@ def build_greninja():
     run_r = []
     stride = [(-4, 4), (-2, 2), (2, -2), (4, -4), (2, -2), (-1, 1), (-3, 3), (-4, 3)]
     for i, (lf, rf) in enumerate(stride):
-        img = draw_greninja_frame(dx=2, dy=-1 if i % 4 in (1, 2) else 0, squash=1, face_x=2,
+        img = draw_greninja_frame(dx=1, dy=-1 if i % 4 in (1, 2) else 0, squash=1, face_x=2,
                                   eyes='right', arms='run', feet=(lf, rf), scarf_trail=2 + (i % 2))
         if i in (0, 4):
             c = Canvas()
@@ -727,7 +661,6 @@ def build_greninja():
             draw_dust(c, 6, 46, big=(i == 4))
             img = c.img
         run_r.append(img)
-    run_l = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in run_r]
     waving = [
         draw_greninja_frame(eyes='happy', arms='wave_hi', scarf_trail=1),
         draw_greninja_frame(eyes='happy', arms='wave_mid', squash=1, scarf_trail=0),
@@ -737,13 +670,13 @@ def build_greninja():
     jumping = [
         draw_greninja_frame(squash=3, eyes='closed', arms='down', shadow_rx=15),
         draw_greninja_frame(dy=-5, eyes='open', arms='up', shuriken=True, shadow_rx=11),
-        draw_greninja_frame(dy=-10, eyes='happy', arms='up', feet=(-3, 3), shuriken=True, shadow_rx=8),
+        draw_greninja_frame(dy=-7, eyes='happy', arms='up', feet=(-3, 3), shuriken=True, shadow_rx=8),
         draw_greninja_frame(dy=-4, eyes='open', arms='up', shadow_rx=11),
         draw_greninja_frame(squash=2, eyes='happy', arms='ninja', shadow_rx=14),
     ]
     failed = [
         draw_greninja_frame(dx=-2, arms='ninja', eyes='open'),
-        draw_greninja_frame(dx=2, arms='down', eyes='cross'),
+        draw_greninja_frame(dx=1, arms='down', eyes='cross'),
         draw_greninja_frame(sit=True, arms='down', eyes='teary', tears=0),
         draw_greninja_frame(sit=True, arms='down', eyes='cross', tears=1),
         draw_greninja_frame(sit=True, squash=1, arms='down', eyes='teary', tears=4),
@@ -767,13 +700,13 @@ def build_greninja():
     review = [
         draw_greninja_frame(face_x=-2 if x < 24 else 2, eyes='left' if x < 24 else 'right',
                             arms='down', magnifier=(x, 22, 'left' if x < 24 else 'right'))
-        for x in (14, 14, 18, 30, 34, 30)
+        for x in (15, 17, 19, 29, 33, 31)
     ]
-    return {
-        'idle': idle, 'running-right': run_r, 'running-left': run_l,
+    return add_accents({
+        'idle': idle, 'running-right': run_r,
         'waving': waving, 'jumping': jumping, 'failed': failed,
         'waiting': waiting, 'running': running, 'review': review,
-    }
+    }, '#63e4fc')
 
 
 # =============================================================================
@@ -812,31 +745,32 @@ def draw_mega_charizard_frame(variant: str, dx=0, dy=0, squash=0, face_x=0, eyes
     c = Canvas()
     draw_shadow(c.draw(), 24 + dx, shadow_rx, 49)
 
-    top = 11 + dy + squash
+    top = max(8, 11 + dy + squash)
     if sit:
         top += 5
 
     # Bat/Dragon wings behind torso (large & expressive like board Charizard, flapping with wing_flap!)
     def wings(d: ImageDraw.ImageDraw):
         wy = top + 9 + wing_flap * 3
+        # Fold the outer tips on recoil so the outline stays inside the cell.
         # Left wing
-        d.polygon([(16 + dx, top + 19), (3 + dx, wy - 6), (1 + dx, wy + 10),
-                   (9 + dx, wy + 12), (16 + dx, top + 28)], fill=BODY)
-        d.polygon([(15 + dx, top + 20), (5 + dx, wy - 2), (3 + dx, wy + 9),
-                   (10 + dx, wy + 10), (15 + dx, top + 26)], fill=WING_IN)
+        d.polygon([(16, top + 19), (3, wy - 6), (2, wy + 10),
+                   (9, wy + 12), (16, top + 28)], fill=BODY)
+        d.polygon([(15, top + 20), (5, wy - 2), (3, wy + 9),
+                   (10, wy + 10), (15, top + 26)], fill=WING_IN)
         # Right wing
-        d.polygon([(32 + dx, top + 19), (45 + dx, wy - 6), (47 + dx, wy + 10),
-                   (39 + dx, wy + 12), (32 + dx, top + 28)], fill=BODY)
-        d.polygon([(33 + dx, top + 20), (43 + dx, wy - 2), (45 + dx, wy + 9),
-                   (38 + dx, wy + 10), (33 + dx, top + 26)], fill=WING_IN)
+        d.polygon([(32, top + 19), (44, wy - 6), (45, wy + 10),
+                   (39, wy + 12), (32, top + 28)], fill=BODY)
+        d.polygon([(33, top + 20), (43, wy - 2), (43, wy + 9),
+                   (38, wy + 10), (33, top + 26)], fill=WING_IN)
         if is_x:
             # Signature Mega X blue wing spikes
-            d.rectangle((2 + dx, wy - 7, 4 + dx, wy - 5), fill=BELLY)
-            d.rectangle((44 + dx, wy - 7, 46 + dx, wy - 5), fill=BELLY)
+            d.rectangle((2, wy - 7, 4, wy - 5), fill=BELLY)
+            d.rectangle((43, wy - 7, 45, wy - 5), fill=BELLY)
         else:
             # Signature Mega Y jagged wing tips
-            d.polygon([(5 + dx, wy + 10), (8 + dx, wy + 15), (11 + dx, wy + 10)], fill=WING_IN_D)
-            d.polygon([(43 + dx, wy + 10), (40 + dx, wy + 15), (37 + dx, wy + 10)], fill=WING_IN_D)
+            d.polygon([(5, wy + 10), (8, wy + 15), (11, wy + 10)], fill=WING_IN_D)
+            d.polygon([(43, wy + 10), (40, wy + 15), (37, wy + 10)], fill=WING_IN_D)
 
     c.part(wings)
 
@@ -844,7 +778,7 @@ def draw_mega_charizard_frame(variant: str, dx=0, dy=0, squash=0, face_x=0, eyes
     def tail(d: ImageDraw.ImageDraw):
         d.polygon([(31 + dx, 39 + dy), (40 + dx, 38 + dy), (42 + dx, 34 + dy), (39 + dx, 42 + dy)], fill=BODY)
         fh = 5 + (flame_phase % 2) * 2
-        fx = 41 + dx
+        fx = min(42, 41 + dx)
         fy = 34 + dy
         d.polygon([(fx - 3, fy), (fx, fy - fh - 2), (fx + 3, fy), (fx, fy + 2)], fill=FLAME_OUT)
         d.polygon([(fx - 1, fy), (fx, fy - fh + 1), (fx + 1, fy)], fill=FLAME_IN)
@@ -896,8 +830,8 @@ def draw_mega_charizard_frame(variant: str, dx=0, dy=0, squash=0, face_x=0, eyes
         c.part(lambda d: d.line((15 + dx, top + 22, 9 + dx, top + 11), fill=BODY, width=3))
         c.part(lambda d: d.line((33 + dx, top + 22, 39 + dx, top + 11), fill=BODY, width=3))
     elif arms == 'down':
-        c.part(lambda d: d.line((15 + dx, top + 24, 12 + dx, top + 33), fill=BODY, width=3))
-        c.part(lambda d: d.line((33 + dx, top + 24, 36 + dx, top + 33), fill=BODY, width=3))
+        c.part(lambda d: d.line((15 + dx, top + 24, 12 + dx, top + 30), fill=BODY, width=3))
+        c.part(lambda d: d.line((33 + dx, top + 24, 36 + dx, top + 30), fill=BODY, width=3))
 
     # Cute chibi dragon head + Mega horns!
     def head(d: ImageDraw.ImageDraw):
@@ -997,7 +931,6 @@ def build_mega_charizard(variant: str):
             draw_dust(c, 6, 46, big=(i == 4))
             img = c.img
         run_r.append(img)
-    run_l = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in run_r]
     waving = [
         draw_mega_charizard_frame(variant, eyes='happy', arms='wave_hi', wing_flap=-1, flame_phase=0),
         draw_mega_charizard_frame(variant, eyes='happy', arms='wave_mid', squash=1, wing_flap=0, flame_phase=1),
@@ -1007,7 +940,7 @@ def build_mega_charizard(variant: str):
     jumping = [
         draw_mega_charizard_frame(variant, squash=3, eyes='closed', arms='down', wing_flap=1, shadow_rx=16),
         draw_mega_charizard_frame(variant, dy=-5, eyes='open', arms='up', wing_flap=-2, flame_phase=1, shadow_rx=11),
-        draw_mega_charizard_frame(variant, dy=-10, eyes='happy', arms='up', feet=(-2, 2), wing_flap=-2, flame_phase=0, shadow_rx=8),
+        draw_mega_charizard_frame(variant, dy=-7, eyes='happy', arms='up', feet=(-2, 2), wing_flap=-2, flame_phase=0, shadow_rx=8),
         draw_mega_charizard_frame(variant, dy=-4, eyes='open', arms='up', wing_flap=-1, flame_phase=1, shadow_rx=11),
         draw_mega_charizard_frame(variant, squash=2, eyes='happy', arms='idle', wing_flap=0, shadow_rx=15),
     ]
@@ -1038,13 +971,53 @@ def build_mega_charizard(variant: str):
         draw_mega_charizard_frame(variant, face_x=-2 if x < 24 else 2,
                                   eyes='left' if x < 24 else 'right', arms='down',
                                   magnifier=(x, 22, 'left' if x < 24 else 'right'), flame_phase=idx)
-        for idx, x in enumerate((14, 14, 18, 30, 34, 30))
+        for idx, x in enumerate((15, 17, 19, 29, 33, 31))
     ]
-    return {
-        'idle': idle, 'running-right': run_r, 'running-left': run_l,
+    return add_accents({
+        'idle': idle, 'running-right': run_r,
         'waving': waving, 'jumping': jumping, 'failed': failed,
         'waiting': waiting, 'running': running, 'review': review,
-    }
+    }, '#51ceff' if variant == 'x' else '#ff8a35')
+
+
+def add_accents(states, color):
+    # Match the native pixel grid. The same tint follows the character
+    # from a trailing streak into a greeting and a landing burst.
+    for i, img in enumerate(states['running-right']):
+        d = ImageDraw.Draw(img)
+        for j, length in enumerate((6, 9, 4)):
+            x = 2 + (i+j) % 3
+            y = 34 + j*3 - i % 4
+            d.line((x, y, x+length-i%3, y), fill=color)
+            d.point((x+length-i%3, y), fill=WHITE)
+    states['running-left'] = [im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                              for im in states['running-right']]
+    for i, img in enumerate(states['waving']):
+        c = Canvas()
+        c.img = img
+        x, y = (7+i*2, 10-i*2)
+        c.part(lambda d: d.polygon([(x-3, y), (x-2, y-2), (x, y-1),
+                                    (x+2, y-2), (x+3, y), (x, y+3)], fill=color))
+        c.draw().point((x-2, y-1), fill=WHITE)
+    for i, img in enumerate(states['jumping'][1:4]):
+        d = ImageDraw.Draw(img)
+        for x in (6, 41):
+            d.line((x, 41+i, x, 44+i), fill=color)
+            d.point((x, 46+i), fill=WHITE)
+    for i, img in enumerate(states['failed']):
+        c = Canvas()
+        c.img = img
+        x, y = 7+i*4, (9, 6, 4, 5, 7, 8, 7, 5)[i]
+        c.part(lambda d: d.polygon([(x, y-2), (x+1, y-1), (x+3, y), (x+1, y+1),
+                                    (x, y+2), (x-1, y+1), (x-3, y), (x-1, y-1)], fill=GOLD))
+    for i, img in enumerate(states['waiting']):
+        c = Canvas()
+        c.img = img
+        x, y = 11-i, 21-i*3
+        r = 1 + i//2
+        c.part(lambda d: d.ellipse((x-r, y-r, x+r, y+r), fill='#81d9ff'))
+        c.draw().point((x-r+1, y-1), fill=WHITE)
+    return states
 
 
 def save_frame(img: Image.Image, path: Path):
@@ -1057,7 +1030,7 @@ def export_species(slug: str, states: dict[str, list[Image.Image]]):
         for i, frame in enumerate(frames, 1):
             save_frame(frame, OUT / slug / state / f'{i}.png')
     save_frame(states['idle'][0], OUT / f'{slug}.png')
-    print(f'✓ Generated 9-state chibi sprites for {slug} ({sum(len(v) for v in states.values())} frames)')
+    print(f'Generated 9-state sprites for {slug} ({sum(len(v) for v in states.values())} frames)')
 
 
 if __name__ == '__main__':

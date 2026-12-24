@@ -1,3 +1,4 @@
+import { expression, portraits, wave } from './boardPoses.js';
 import {
   ATLAS_WIDTH,
   CELL_HEIGHT,
@@ -558,8 +559,8 @@ function drawMagnifierWithEye(
     atlas,
     row,
     col,
-    Math.max(4, Math.min(CELL_WIDTH - 48, cx - 24)),
-    Math.max(4, Math.min(CELL_HEIGHT - 44, cy - 22)),
+    Math.max(4, Math.min(CELL_WIDTH - 64, cx - 30)),
+    Math.max(4, Math.min(CELL_HEIGHT - 59, cy - 23)),
     pattern,
     {
       O: INK,
@@ -569,6 +570,7 @@ function drawMagnifierWithEye(
       W: WHITE,
       P: SKY,
     },
+    5,
   );
 }
 
@@ -581,9 +583,10 @@ function drawCodexLaptop(
   bottomY: number,
   frameIndex: number,
   accent: RGBA,
+  pixel: number,
 ): void {
-  const ox = Math.max(8, Math.min(CELL_WIDTH - 84, centerX - 40));
-  const oy = Math.max(CELL_HEIGHT - 64, bottomY - 48);
+  const ox = centerX - 10 * pixel;
+  const oy = bottomY - 13 * pixel + 3;
 
   const laptop = [
     '..OOOOOOOOOOOOOOOO..',
@@ -631,7 +634,7 @@ function drawCodexLaptop(
     '1': c1,
     '2': c2,
     '3': c3,
-  });
+  }, pixel);
 }
 
 export interface StateRenderContext {
@@ -656,6 +659,7 @@ export function renderSynthesizedStateRow(
 
   const { atlas, entry, frontLeftFrames, frontRightFrames, scale } = ctx;
   const accent = accentFor(entry);
+  const portrait = entry.source === 'board' && scale === 1 ? portraits[entry.id] : undefined;
   const isFloater = FLOATER_IDS.has(entry.id);
   const isSleepy = SLEEPY_IDS.has(entry.id);
 
@@ -673,7 +677,7 @@ export function renderSynthesizedStateRow(
         drawGroundShadow(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, shadowRx, 5);
         const bounds = blitArticulatedFrame({
           atlas,
-          frame,
+          frame: portrait && col === 3 ? expression(frame, portrait, 'sleep') : frame,
           row: spec.row,
           col,
           scale,
@@ -720,7 +724,7 @@ export function renderSynthesizedStateRow(
       const leftLegDy = [0, -6, -8, -2, 0, 0, 0, 0];
       const rightLegDx = [10, 4, -4, -10, -10, -4, 4, 10];
       const rightLegDy = [0, 0, 0, 0, 0, -6, -8, -2];
-      const torsoBob = isFloater ? [-4, -6, -8, -6, -4, -6, -8, -6] : [0, -2, -3, -1, 0, -2, -3, -1];
+      const torsoBob = isFloater ? [-2, -8, -14, -8, -2, -8, -14, -8] : [0, -5, -9, -4, 0, -5, -9, -4];
       const armSwingL = [-6, -2, 4, 6, 4, 0, -4, -6];
       const armSwingR = [6, 2, -4, -6, -4, 0, 4, 6];
 
@@ -750,15 +754,27 @@ export function renderSynthesizedStateRow(
           rightLegDy: isFloater ? 0 : rightLegDy[col],
         });
 
+        // A short wake on the trailing side makes direction readable even for symmetric faces.
+        if (portrait) {
+          for (let i = 0; i < 3; i++) {
+            const len = [6, 9, 5, 3][(col+i)%4];
+            for (let j = 0; j < len; j++) {
+              const x = 4 + (j + (i === 1 ? 0 : 2)) * P;
+              drawBlock(atlas, spec.row, col, dir > 0 ? x : CELL_WIDTH-P-x,
+                116+i*12+torsoBob[col], j === len-1 ? WHITE : accent);
+            }
+          }
+        }
+
         // Trailing footstep dust puffs or speed wind streaks behind the runner
-        if (isFloater) {
+        if (isFloater && !portrait) {
           const wx = dir === 1 ? Math.max(4, bounds.leftX - 18) : Math.min(CELL_WIDTH - 22, bounds.rightX + 2);
           const wy = bounds.topY + Math.floor(bounds.height * 0.42) + (col % 2) * 8;
           for (let i = 0; i < 4; i++) {
             drawBlock(atlas, spec.row, col, wx + i * P, wy, SKY_LIGHT);
             drawBlock(atlas, spec.row, col, wx + (i + 1) * P, wy + 12, WHITE);
           }
-        } else if (col === 0 || col === 3 || col === 4 || col === 7) {
+        } else if (!isFloater && (col === 0 || col === 3 || col === 4 || col === 7)) {
           const dustX = dir === 1 ? Math.max(6, bounds.leftX - 12) : Math.min(CELL_WIDTH - 34, bounds.rightX - 10);
           const dustY = BASE_GROUND_Y - (col % 4 === 0 ? 16 : 12);
           drawPattern(
@@ -789,7 +805,7 @@ export function renderSynthesizedStateRow(
 
         const bounds = blitArticulatedFrame({
           atlas,
-          frame,
+          frame: portrait && col !== 0 ? expression(frame, portrait, 'wink') : frame,
           row: spec.row,
           col,
           scale,
@@ -798,10 +814,21 @@ export function renderSynthesizedStateRow(
           shearTopPx: swayShear[col],
           headDx: headDxSeq[col],
           headDy: col % 2 === 1 ? -2 : 0,
-          rightArmDx: waveArmDx[col],
-          rightArmDy: waveArmDy[col],
+          rightArmDx: portrait ? 0 : waveArmDx[col],
+          rightArmDy: portrait ? 0 : waveArmDy[col],
           leftArmDy: 2,
         });
+
+        if (portrait) {
+          wave((x, y, rgb) => {
+            if (x < 2 || y < 2 || x >= CELL_WIDTH - 2 || y >= CELL_HEIGHT - 2) return;
+            const offset = ((spec.row * CELL_HEIGHT + y) * ATLAS_WIDTH + col * CELL_WIDTH + x) * 4;
+            atlas[offset] = rgb >> 16;
+            atlas[offset + 1] = rgb >> 8;
+            atlas[offset + 2] = rgb;
+            atlas[offset + 3] = 255;
+          }, portrait, col, entry.id);
+        }
 
         // Cheerful pixel heart / music note / golden sparkles above waving side
         const propX = Math.min(CELL_WIDTH - 32, bounds.rightX - 14);
@@ -835,10 +862,10 @@ export function renderSynthesizedStateRow(
     case 'jumping': {
       // True 5-stage jump arc (the ONLY state that jumps high!): crouch -> launch -> tucked peak -> descend -> land
       const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const dySeq = [0, -14, -28, -12, 0];
-      const sxSeq = [1.14, 0.91, 0.97, 0.94, 1.11];
-      const sySeq = [0.78, 1.11, 1.02, 1.06, 0.84];
-      const armUpSeq = [6, -14, -22, -12, 4];
+      const dySeq = [0, -20, -38, -18, 0];
+      const sxSeq = [1.04, 0.98, 0.97, 0.98, 1.04];
+      const sySeq = [0.87, 0.96, 0.86, 0.96, 0.89];
+      const armUpSeq = [4, -7, -10, -6, 4];
       const legTuckSeq = [0, 4, -10, -2, 0];
       const shadowScale = [1.15, 0.78, 0.52, 0.78, 1.12];
 
@@ -856,7 +883,7 @@ export function renderSynthesizedStateRow(
 
         const bounds = blitArticulatedFrame({
           atlas,
-          frame,
+          frame: portrait && col === 2 ? expression(frame, portrait, 'delighted') : frame,
           row: spec.row,
           col,
           scale,
@@ -905,14 +932,14 @@ export function renderSynthesizedStateRow(
     }
 
     case 'failed': {
-      // Modeled on Anya & Bobbin: shock jolt (!) -> crumple -> collapsed flat on floor with streaming blue tears & storm cloud!
+      // Recoil, slump, then hold the dizzy expression through the rain.
       const frames = sampleFrom(frontLeftFrames, spec.frames);
       const dxSeq = [-8, 7, -3, 2, 0, 0, 0, 0];
-      const sxSeq = [0.96, 1.04, 1.1, 1.15, 1.2, 1.21, 1.2, 1.21];
-      const sySeq = [1.02, 0.94, 0.82, 0.74, 0.66, 0.65, 0.66, 0.65];
+      const sxSeq = [0.97, 1, 1.02, 1.04, 1.05, 1.05, 1.05, 1.04];
+      const sySeq = [1.02, 0.98, 0.93, 0.87, 0.82, 0.81, 0.82, 0.84];
       const shearSeq = [-10, 9, -6, -4, -3, -2, -3, -2];
       const headDropSeq = [-2, 2, 8, 12, 14, 15, 14, 15];
-      const dimSeq = [1.0, 0.92, 0.8, 0.72, 0.68, 0.68, 0.68, 0.68];
+      const dimSeq = [1.0, 0.99, 0.97, 0.94, 0.91, 0.90, 0.91, 0.94];
 
       frames.forEach((frame, col) => {
         const shadowRx = Math.min(64, Math.max(30, Math.round(frame.width * scale * (col >= 3 ? 0.42 : 0.34))));
@@ -920,7 +947,7 @@ export function renderSynthesizedStateRow(
 
         const bounds = blitArticulatedFrame({
           atlas,
-          frame,
+          frame: portrait && col >= 2 ? expression(frame, portrait, 'dizzy', col) : frame,
           row: spec.row,
           col,
           scale,
@@ -945,20 +972,22 @@ export function renderSynthesizedStateRow(
             { O: INK, R: HEART_RED },
           );
         } else {
-          // Streaming Anya-style animated bright blue pixel tears down both cheeks!
-          const eyeY = bounds.topY + Math.floor(bounds.height * 0.38);
-          const tearOffset = Math.max(18, Math.floor(bounds.width * 0.21));
-          const tearPat = col % 2 === 0 ? TEAR_STREAM_A : TEAR_STREAM_B;
-          drawPattern(atlas, spec.row, col, bounds.centerX - tearOffset, eyeY, tearPat, {
-            O: INK,
-            B: TEAR,
-            H: TEAR_HI,
-          });
-          drawPattern(atlas, spec.row, col, bounds.centerX + tearOffset - 12, eyeY, tearPat, {
-            O: INK,
-            B: TEAR,
-            H: TEAR_HI,
-          });
+          if (!portrait) {
+            // Generic sprites lack eye coordinates.
+            const eyeY = bounds.topY + Math.floor(bounds.height * 0.38);
+            const tearOffset = Math.max(18, Math.floor(bounds.width * 0.21));
+            const tearPat = col % 2 === 0 ? TEAR_STREAM_A : TEAR_STREAM_B;
+            drawPattern(atlas, spec.row, col, bounds.centerX - tearOffset, eyeY, tearPat, {
+              O: INK,
+              B: TEAR,
+              H: TEAR_HI,
+            });
+            drawPattern(atlas, spec.row, col, bounds.centerX + tearOffset - 12, eyeY, tearPat, {
+              O: INK,
+              B: TEAR,
+              H: TEAR_HI,
+            });
+          }
 
           // Storm cloud + falling raindrop & orbiting dizzy star overhead
           const cloudX = Math.min(CELL_WIDTH - 48, bounds.centerX + 4);
@@ -992,8 +1021,8 @@ export function renderSynthesizedStateRow(
     case 'waiting': {
       // Cozy settled sitting/sleeping posture: squished low, nodding head, slow breathing + rising Zzz & sleep bubble
       const frames = sampleFrom(frontLeftFrames, spec.frames);
-      const sySeq = [0.82, 0.8, 0.78, 0.78, 0.8, 0.82];
-      const sxSeq = [1.1, 1.12, 1.14, 1.14, 1.12, 1.1];
+      const sySeq = [0.90, 0.89, 0.87, 0.87, 0.89, 0.90];
+      const sxSeq = [1, 1.01, 1.02, 1.02, 1.01, 1];
       const headNod = [6, 8, 10, 10, 8, 6];
 
       frames.forEach((frame, col) => {
@@ -1002,7 +1031,7 @@ export function renderSynthesizedStateRow(
 
         const bounds = blitArticulatedFrame({
           atlas,
-          frame,
+          frame: portrait ? expression(frame, portrait, 'sleep') : frame,
           row: spec.row,
           col,
           scale,
@@ -1042,8 +1071,8 @@ export function renderSynthesizedStateRow(
             atlas,
             spec.row,
             col,
-            Math.max(8, bounds.centerX - 14),
-            Math.max(10, bounds.topY + Math.floor(bounds.height * 0.24)),
+            Math.min(154, bounds.centerX + 30),
+            Math.max(10, bounds.topY + Math.floor(bounds.height * 0.45)),
             big ? SLEEP_BUBBLE_LG : SLEEP_BUBBLE_SM,
             { O: INK, B: SKY, W: WHITE },
           );
@@ -1079,7 +1108,9 @@ export function renderSynthesizedStateRow(
           rightArmDy: typingR[col],
         });
 
-        drawCodexLaptop(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, col, accent);
+        // Keep low-set eyes and beaks visible behind the screen.
+        const compact = portrait?.[1].some(([, y, , ry]) => y + ry >= 116);
+        drawCodexLaptop(atlas, spec.row, col, TARGET_X, BASE_GROUND_Y, col, accent, compact ? 4 : 5);
 
         if (col % 2 === 0) {
           drawPattern(
@@ -1121,9 +1152,15 @@ export function renderSynthesizedStateRow(
           rightArmDy: look === 'right' ? -14 : 2,
         });
 
-        // Position magnifying glass right over the Pokémon's face/eye line (like Bobbin!)
-        const lensCx = TARGET_X + lensOffsetX[col];
-        const lensCy = bounds.topY + Math.floor(bounds.height * 0.36);
+        // Centre the lens over each eye, or scan one eye in profile.
+        const eyes = portrait?.[1];
+        const eye = eyes?.[look === 'left' ? 0 : eyes.length-1];
+        const lensCx = eye
+          ? eye[0] + headLeanX[col] + [-3, 1, 5, -4, 2, 5][col]
+          : TARGET_X + lensOffsetX[col];
+        const lensCy = eye
+          ? eye[1] + [3, 0, -3, 0, 4, 6][col]
+          : bounds.topY + Math.floor(bounds.height * 0.36);
         drawMagnifierWithEye(atlas, spec.row, col, lensCx, lensCy, look);
 
         if (col === 0 || col === 3 || col === 4) {

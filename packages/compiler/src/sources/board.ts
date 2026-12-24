@@ -13,10 +13,13 @@ export async function loadBoardSprite(
     frontIsAnimated: false,
     backBuffer: null,
     backIsAnimated: false,
-    credits: [
-      source === 'original'
-        ? 'Original character made for this project'
-        : 'Sticker board artwork supplied by the project owner',
-    ],
+    credits:
+      id === 'psyduck'
+        ? ['Game Freak / Nintendo (Gen 5 B&W)', 'Pokémon Showdown', 'Pose edits by the project']
+        : [
+            source === 'original'
+              ? 'Original character made for this project'
+              : 'Sticker board artwork supplied by the project owner',
+          ],
   };
 }

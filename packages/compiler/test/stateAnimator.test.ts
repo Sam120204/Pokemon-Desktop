@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -65,7 +65,7 @@ describe('9-state pixel-art pose synthesizer', () => {
       qaOutputDir: path.join(root, 'qa'),
     });
 
-    const { data, info } = await sharp(path.join(root, 'out/snorlax/v2/spritesheet.webp'))
+    const { data, info } = await sharp(await readFile(path.join(root, 'out/snorlax/v2/spritesheet.webp')))
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });

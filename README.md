@@ -2,10 +2,14 @@
 
 Pixel-art **Pokémon Codex Pets** — a deterministic sprite compiler, cross-platform CLI installer, and gallery website supporting both **Codex Pet v1 (`1536×1872`)** and **Codex Pet v2 (`1536×2288`, 16 clockwise pointer look poses)**.
 
-### Roster (36 cohesive chibi pets — 100% offline)
-- **Bobbin (1)**: original thread-spool pet with hand-drawn artwork for all nine states (`catalog/sprites/bobbin/draw.py`).
-- **Chibi Classics (5)**: Ditto, Psyduck, Greninja, Mega Charizard X, and Mega Charizard Y — hand-drawn thick-outline chibi pixel art matching the sticker-board style with full 9-state animations (`catalog/sprites/draw_chibi_classics.py`).
-- **Board Pokémon (30)**: Pikachu, Snorlax, Gengar, Charizard, Lucario, Eevee, starters, and favorites in `catalog/sprites/` with articulated 9-state pixel-art animations (grounded idle, split-leg run cycles, arm-waving, tucked jumping, collapsed teary failed, curled sleeping waiting, Codex laptop running, face-level magnifying-glass review, and 16-angle v2 pointer look poses).
+### Roster
+
+All 35 Pokémon and Bobbin compile offline. The gallery previews nine animations per pet. Running shows the pet at work, while Running right and Running left show movement.
+
+- Psyduck uses separated, re-inked Gen 5 layers in `catalog/sprites/psyduck/layers.png`. The webbed feet, head and arm move independently.
+- Ditto, Greninja, Mega Charizard X and Mega Charizard Y use custom frame sequences. To regenerate these four sets and Psyduck, run `python catalog/sprites/draw_chibi_classics.py` with Pillow installed.
+- The other 30 Pokémon use the supplied sticker art, with individual eye, mouth and paw placement in `packages/compiler/src/boardPoses.ts`. The compiler animates those features with the body and draws state-specific props.
+- Bobbin is an original thread-spool character with its own artwork in `catalog/sprites/bobbin/`.
 
 ### Override any state with custom pose frames
 Add PNG frames, each exactly 192×208 with a transparent background, then recompile:
@@ -35,9 +39,12 @@ Then fully quit and reopen **Codex Desktop** → **Settings → Appearance → P
 ```bash
 pnpm typecheck
 pnpm test
+pnpm lint
+pnpm compile:all
+pnpm check:states    # Checks both versions, cell edges and distinct loops for every Pokémon
 pnpm build
 ```
 
 ## Attribution & License
 
-See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md). Code is MIT-licensed; Board pet artwork was supplied by the project owner; the other sprites are non-commercial fan art sourced from authentic Gen 5 Game Freak / Smogon / Pokémon Showdown pixel art with attribution preserved in `manifest.json` and every pet page.
+See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md). Code is MIT-licensed. Pokémon artwork is for non-commercial fan use. See each pet’s gallery page and the generated manifest for credits.

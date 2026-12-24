@@ -3,14 +3,20 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
-  CODEX_ANIMATION_ROWS,
   angleToLookPose,
+  getRowSpec,
   type CodexPetStateName,
   type ManifestPetEntry,
   type SpriteContractVersion,
 } from '@pokemon-desktop/core';
 import { CopyCommandBox } from './CopyCommandBox';
 import { SpritePlayer } from './SpritePlayer';
+
+// Keep the display order independent of the Codex spritesheet contract.
+const previewRows = ([
+  'idle', 'waving', 'waiting', 'running', 'running-right',
+  'running-left', 'jumping', 'review', 'failed',
+] as const).map(getRowSpec);
 
 export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
   const [version, setVersion] = useState<SpriteContractVersion>(pet.variants.v2 ? 2 : 1);
@@ -204,7 +210,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
                 className="secondary-btn"
                 onClick={() => setWalking((w) => !w)}
               >
-                {walking ? 'Stop walking' : 'Take it for a walk'}
+                {walking ? 'Stop running' : 'Take it for a run'}
               </button>
               {pet.variants.v2 ? (
                 <button
@@ -360,11 +366,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
               States
             </p>
             <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted-foreground)' }}>
-              {pet.posedStates?.length === CODEX_ANIMATION_ROWS.length
-                ? 'Every state has hand-drawn custom artwork.'
-                : pet.posedStates?.length
-                  ? `${pet.posedStates.length} of ${CODEX_ANIMATION_ROWS.length} states use custom folders; the rest use animated poses & props.`
-                  : 'All 9 states are animated with distinct poses and props (coding laptop, magnifying glass, sleep, jump, walk, and more).'}
+              Select a state to preview it above. Running shows {pet.displayName} at work.
             </p>
           </div>
           <a
@@ -378,12 +380,13 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
         </div>
 
         <div className="states-tile-grid">
-          {CODEX_ANIMATION_ROWS.map((row) => (
+          {previewRows.map((row) => (
             <button
               key={row.state}
               type="button"
               id={`state-btn-${row.state}`}
               className="state-tile"
+              aria-pressed={!pointerMode && !walking && state === row.state}
               data-active={!pointerMode && !walking && state === row.state}
               onClick={() => {
                 setWalking(false);
@@ -400,7 +403,7 @@ export function PetDetailClient({ pet }: { pet: ManifestPetEntry }) {
               />
               <span className="state-tile-label">{row.label}</span>
               <span className="state-tile-sub">
-                row {row.row} · {row.frames}f
+                {row.frames} frames
               </span>
             </button>
           ))}

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -42,7 +42,7 @@ describe('per-state poses', () => {
     expect(manifestEntry.posedStates).toEqual(['waving']);
     expect(manifestEntry.animated).toBe(false);
 
-    const { data, info } = await sharp(path.join(root, 'out/blob/v2/spritesheet.webp'))
+    const { data, info } = await sharp(await readFile(path.join(root, 'out/blob/v2/spritesheet.webp')))
       .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     const px = (row: number, col: number) => {
       const i = ((row * 208 + 180) * info.width + col * 192 + 96) * 4;

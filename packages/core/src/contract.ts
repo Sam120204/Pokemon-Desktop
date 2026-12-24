@@ -44,7 +44,7 @@ export const CODEX_ANIMATION_ROWS: readonly AnimationRowSpec[] = [
     state: 'running-right',
     frames: 8,
     timingsMs: [120, 120, 120, 120, 120, 120, 120, 220],
-    label: 'Walk Right',
+    label: 'Running right',
     description: 'Locomotion moving right.',
   },
   {
@@ -52,7 +52,7 @@ export const CODEX_ANIMATION_ROWS: readonly AnimationRowSpec[] = [
     state: 'running-left',
     frames: 8,
     timingsMs: [120, 120, 120, 120, 120, 120, 120, 220],
-    label: 'Walk Left',
+    label: 'Running left',
     description: 'Locomotion moving left.',
   },
   {
@@ -92,7 +92,7 @@ export const CODEX_ANIMATION_ROWS: readonly AnimationRowSpec[] = [
     state: 'running',
     frames: 6,
     timingsMs: [120, 120, 120, 120, 120, 220],
-    label: 'Working',
+    label: 'Running',
     description: 'Active Codex task work loop (not locomotion).',
   },
   {
@@ -100,7 +100,7 @@ export const CODEX_ANIMATION_ROWS: readonly AnimationRowSpec[] = [
     state: 'review',
     frames: 6,
     timingsMs: [150, 150, 150, 150, 150, 280],
-    label: 'Reviewing',
+    label: 'Review',
     description: 'Focused / inspecting / thinking.',
   },
 ] as const;

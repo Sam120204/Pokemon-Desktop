@@ -15,6 +15,7 @@
     "lint": "pnpm -r lint",
     "compile": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
     "compile:all": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
+    "check:states": "pnpm --filter @pokemon-desktop/compiler exec tsx scripts/checkStates.ts",
     "compile:board": "pnpm --filter @pokemon-desktop/core build && pnpm --filter @pokemon-desktop/compiler compile",
     "install:pets": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add bobbin charizard-mega-x greninja ditto psyduck pikachu bulbasaur charmander squirtle eevee jigglypuff togepi meowth mew snorlax vulpix gengar lucario charizard lapras pichu rowlet piplup sprigatito fuecoco quaxly grookey scorbunny sobble chespin fennekin froakie litten popplio mudkip charizard-mega-y --registry ./catalog/manifest.json --force",
     "install:pets:v1": "pnpm --filter pokemon-codex-pet... build && node packages/cli/dist/bin.js add bobbin charizard-mega-x greninja ditto psyduck pikachu bulbasaur charmander squirtle eevee jigglypuff togepi meowth mew snorlax vulpix gengar lucario charizard lapras pichu rowlet piplup sprigatito fuecoco quaxly grookey scorbunny sobble chespin fennekin froakie litten popplio mudkip charizard-mega-y --v1 --registry ./catalog/manifest.json --force",

@@ -145,7 +145,8 @@ describe('pokemon-codex-pet CLI', () => {
     // Refuses to overwrite a symlink
     const symDir = path.join(petsDir, 'pikachu');
     await removePet(petsDir, 'pikachu');
-    await symlink(path.join(petsDir, 'gengar'), symDir);
+    // Windows directory junctions exercise the same lstat guard without elevation.
+    await symlink(path.join(petsDir, 'gengar'), symDir, process.platform === 'win32' ? 'junction' : 'dir');
     await expect(
       installPet({
         manifest,

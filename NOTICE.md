@@ -10,7 +10,7 @@ This project is an **independent, non-commercial fan project** and is not affili
 
 ## Sprite Credits
 - **Bobbin (`original`)**: An original character made for this project, unrelated to Pokémon.
-- **Board sprites (`board`)**: Still sprites in `catalog/sprites/`, cut from a sticker-board image supplied by the project owner. The characters remain the property of the rights holders named above.
+- **Board sprites (`board`)**: The project owner supplied the sticker-board art. Ditto, Greninja and both Mega Charizard forms use custom project artwork. Psyduck adapts a local Gen 5 Pokémon Showdown sprite with edited layers and custom poses. The characters remain the property of the rights holders named above.
 - **Gen 5 Animated Pixel Art (`gen5-showdown`)**: Official Gen 1–5 animated Black & White pixel sprites by Game Freak / Creatures Inc. / Nintendo, and Gen 6+ / Mega Evolution BW-style pixel sprites created by the **Smogon Sprite Project**, hosted via [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/).
 - **PMD Overworld Sprites (`pmd-collab`)**: Optional multi-directional sprites via [PMDCollab/SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0 for community contributions; original Explorers of Sky sprites attributed to `CHUNSOFT`).
 
